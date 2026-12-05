@@ -51,7 +51,7 @@ def format_signal_message(result: dict) -> str:
         f"• نسبت سود به ضرر (R:R): {result['actual_rr']}\n"
         f"• اندیکاتورها (RSI / ATR / ATR%): {result['rsi']} / {result['atr']} / {result['atr_pct']}%\n"
         f"• حمایت / مقاومت نزدیک: {result['nearest_support']} / {result['nearest_resistance']}\n"
-        f"• ریسک دلاری / حجم / مارجین: \${result['risk_amount_usdt']} / ${result['position_size_usdt']} /${result['margin_required_usdt']}\n"
+        f"• ریسک دلاری / حجم / مارجین: ${result['risk_amount_usdt']} / ${result['position_size_usdt']} / ${result['margin_required_usdt']}\n"
         f"• فاندینگ / تغییر OI: {result['funding_rate']} / {result['oi_change_pct']}%\n"
         f"• منبع داده: {result['data_source']}\n"
         f"• دلایل: {result['reasons']}"
@@ -69,7 +69,7 @@ def format_hold_message(result: dict) -> str:
         f"• سطوح مرجع LONG (SL / TP1 / TP2 / RR): {result['ref_sl_long']} / {result['ref_tp1_long']} / {result['ref_tp2_long']} / {result['ref_rr_long']}\n"
         f"• سطوح مرجع SHORT (SL / TP1 / TP2 / RR): {result['ref_sl_short']} / {result['ref_tp1_short']} / {result['ref_tp2_short']} / {result['ref_rr_short']}\n"
         f"• حمایت / مقاومت نزدیک: {result['nearest_support']} / {result['nearest_resistance']}\n"
-        f"• ریسک دلاری / حجم / مارجین: \${result['risk_amount_usdt']} / ${result['position_size_usdt']} /${result['margin_required_usdt']}\n"
+        f"• ریسک دلاری / حجم / مارجین: ${result['risk_amount_usdt']} / ${result['position_size_usdt']} / ${result['margin_required_usdt']}\n"
         f"• فاندینگ / تغییر OI: {result['funding_rate']} / {result['oi_change_pct']}%\n"
         f"• منبع داده: {result['data_source']}\n"
         f"• دلایل: {result['reasons']}"
@@ -249,4 +249,67 @@ def evaluate_once(exchange: ccxt.Exchange, prev_oi: float | None):
         "long_conf": round(long_score, 2),
         "short_conf": round(short_score, 2),
         "actual_rr": actual_rr,
-        "entry":
+        "entry": round(entry, 4),
+        "rsi": round(rsi, 2),
+        "atr": round(atr, 4),
+        "atr_pct": round(atr_pct, 2),
+        "stop_loss": stop_loss,
+        "tp1": tp1,
+        "take_profit": take_profit,
+        "ref_sl_long": ref_sl_long,
+        "ref_tp1_long": ref_tp1_long,
+        "ref_tp2_long": ref_tp2_long,
+        "ref_rr_long": ref_rr_long,
+        "ref_sl_short": ref_sl_short,
+        "ref_tp1_short": ref_tp1_short,
+        "ref_tp2_short": ref_tp2_short,
+        "ref_rr_short": ref_rr_short,
+        "nearest_support": round(nearest_support, 4),
+        "nearest_resistance": round(nearest_resistance, 4),
+        "funding_rate": funding_rate,
+        "oi_change_pct": oi_change_pct,
+        "risk_amount_usdt": risk_amount,
+        "position_size_usdt": position_size,
+        "margin_required_usdt": margin_required,
+        "reasons": " | ".join(reasons),
+        "data_source": "kucoin",
+    }
+
+    logger.info("=== Futures Signal Evaluation ===")
+    for k, v in result.items():
+        logger.info("%s: %s", k, v)
+
+    send_hold = os.getenv("SEND_HOLD_ALERTS", "false").lower() == "true"
+    if signal in ("LONG", "SHORT"):
+        send_telegram_message(format_signal_message(result))
+    elif send_hold:
+        send_telegram_message(format_hold_message(result))
+
+    return oi_value if oi_value is not None else prev_oi
+
+
+def main():
+    run_mode = os.getenv("RUN_MODE", "continuous").strip().lower()
+    interval = int(os.getenv("INTERVAL_SECONDS", "300"))
+    symbol = os.getenv("SYMBOL", "BTC/USDT")
+
+    exchange = ccxt.kucoin({"enableRateLimit": True})
+    prev_oi = None
+
+    if run_mode == "once":
+        logger.info("Running single signal evaluation for %s (mode=once).", symbol)
+        evaluate_once(exchange, prev_oi)
+        return
+
+    logger.info("Starting continuous signal engine for %s (interval=%ss).", symbol, interval)
+    while True:
+        try:
+            prev_oi = evaluate_once(exchange, prev_oi)
+        except Exception as exc:
+            logger.error("Evaluation error: %s", exc)
+        logger.info("Sleeping %ss until next market check...", interval)
+        time.sleep(interval)
+
+
+if __name__ == "__main__":
+    main()
