@@ -27,4 +27,7 @@ jobs:
           ACCOUNT_BALANCE: "10.0"
           RISK_PER_TRADE_PCT: "10.0"
           LEVERAGE: "5.0"
+          SEND_HOLD_ALERTS: "true"
+          TELEGRAM_BOT_TOKEN: "9053292070:AAEUe8Y2-LDOCct2TIS8KLLMHvpi88pTpVA"
+          TELEGRAM_CHAT_ID: "1948007904"
         run: python -u trade.py
