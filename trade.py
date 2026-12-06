@@ -288,6 +288,31 @@ def format_heartbeat_message(
     return "\n".join(lines)
 
 
+def format_fallback_run_message(
+    symbols: list[str],
+    risk_status: str,
+    active_trades_count: int,
+    open_risk: float,
+    notes: list[str],
+    closed_events: list[str] | None = None,
+) -> str:
+    lines = [
+        "ℹ️ گزارش وضعیت اجرا (بدون خلاصه کامل بازار)",
+        f"• نمادهای درخواستی: {', '.join(symbols)}",
+        f"• وضعیت ریسک: {risk_status}",
+        f"• پوزیشن‌های شبیه‌سازی‌شده باز: {active_trades_count} (ریسک باز: {open_risk:.2f}%)",
+    ]
+    if closed_events:
+        lines.append("• تسویه در این چرخه:")
+        for ev in closed_events:
+            lines.append(f"   - {ev}")
+    if notes:
+        lines.append("• جزئیات اجرا:")
+        for note in notes:
+            lines.append(f"   - {note}")
+    return "\n".join(lines)
+
+
 def build_exchange() -> ccxt.Exchange:
     market_type = os.getenv("MARKET_TYPE", "swap").strip().lower()
     params: dict[str, Any] = {"enableRateLimit": True, "timeout": 20000}
@@ -1217,6 +1242,7 @@ def run_once(exchange: ccxt.Exchange, symbols: list[str], state: dict, run_idx: 
     state_changed = rolled
     summaries, sent = [], 0
     closed_events: list[str] = []
+    run_notes: list[str] = []
     cooldown = env_int("COOLDOWN_CANDLES", 3, 0)
     max_open_risk = env_float("MAX_OPEN_RISK_PCT", 3.0, 0.0)
     per_trade_risk = env_float("RISK_PER_TRADE_PCT", 1.0, 0.01)
@@ -1228,12 +1254,20 @@ def run_once(exchange: ccxt.Exchange, symbols: list[str], state: dict, run_idx: 
             closed15 = _closed_candles(raw15, 15, now)
             closed1h = _closed_candles(raw1h, 60, now)
             if len(closed15) < 220 or len(closed1h) < 200:
-                logger.warning("%s: تاریخچه کافی برای EMA200 وجود ندارد.", symbol)
+                msg = (
+                    f"{symbol}: تاریخچه بسته‌شده برای EMA200 کافی نیست "
+                    f"(15m={len(closed15)}/220، 1h={len(closed1h)}/200)."
+                )
+                logger.warning(msg)
+                run_notes.append(msg)
                 continue
 
             df15, df1h = prepare_indicators(raw15, raw1h)
             closed15_ind = _closed_candles(df15, 15, now)
             if len(closed15_ind) < 2:
+                msg = f"{symbol}: کندل بسته‌شده کافی پس از محاسبه اندیکاتور وجود ندارد."
+                logger.warning(msg)
+                run_notes.append(msg)
                 continue
 
             if settle_active_trades(state, symbol, closed15, events_out=closed_events, write_csv=True):
@@ -1309,16 +1343,31 @@ def run_once(exchange: ccxt.Exchange, symbols: list[str], state: dict, run_idx: 
                     sent += 1
         except Exception as exc:
             logger.exception("خطا در پردازش نماد %s: %s", symbol, exc)
+            run_notes.append(f"{symbol}: خطا در پردازش ({exc})")
 
     _, risk_text, _ = get_daily_risk_state(state)
     heartbeat_every = env_int("HEARTBEAT_EVERY_RUNS", 1, 0)
+    active_count_now = len(state.get("active_trades", []))
+    open_risk_now = open_risk_pct(state)
+
     if sent == 0 and summaries and heartbeat_every and run_idx % heartbeat_every == 0:
         send_telegram_message(
             format_heartbeat_message(
                 summaries,
                 risk_text,
-                active_trades_count=len(state.get("active_trades", [])),
-                open_risk=open_risk_pct(state),
+                active_trades_count=active_count_now,
+                open_risk=open_risk_now,
+                closed_events=closed_events,
+            )
+        )
+    elif sent == 0 and not summaries:
+        send_telegram_message(
+            format_fallback_run_message(
+                symbols,
+                risk_text,
+                active_trades_count=active_count_now,
+                open_risk=open_risk_now,
+                notes=run_notes or ["هیچ نمادی برای خلاصه‌سازی باقی نماند."],
                 closed_events=closed_events,
             )
         )
