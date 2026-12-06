@@ -37,6 +37,8 @@ jobs:
           SYMBOLS: "BTC/USDT"
           MARKET_TYPE: "swap"
           USE_CLOSED_CANDLE: "true"
+          OHLCV_LIMIT_15M: "200"
+          OHLCV_LIMIT_1H: "200"
           MIN_CONFIDENCE: "0.55"
           MIN_RR: "1.25"
           MIN_VOL_RATIO: "0.65"
