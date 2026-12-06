@@ -409,8 +409,8 @@ def compute_rsi(series: pd.Series, period: int = 14) -> pd.Series:
     delta = series.diff()
     gain = delta.clip(lower=0)
     loss = -delta.clip(upper=0)
-    avg_gain = gain.ewm(alpha=1 / period, adjust=False, min_periods=period).mean()
-    avg_loss = loss.ewm(alpha=1 / period, adjust=False, min_periods=period).mean()
+    avg_gain = gain.ewm(alpha=1 / period, adjust=False, min_periods=min(period, len(series))).mean()
+    avg_loss = loss.ewm(alpha=1 / period, adjust=False, min_periods=min(period, len(series))).mean()
     rs = avg_gain / avg_loss.replace(0, np.nan)
     rsi = 100 - (100 / (1 + rs))
     rsi = rsi.mask((avg_loss == 0) & (avg_gain > 0), 100)
@@ -429,21 +429,24 @@ def compute_atr(df: pd.DataFrame, period: int = 14) -> pd.Series:
         ],
         axis=1,
     ).max(axis=1)
-    return tr.ewm(alpha=1 / period, adjust=False, min_periods=period).mean()
+    return tr.ewm(alpha=1 / period, adjust=False, min_periods=min(period, len(df))).mean()
 
 
 def compute_macd(series: pd.Series):
-    fast = series.ewm(span=12, adjust=False, min_periods=12).mean()
-    slow = series.ewm(span=26, adjust=False, min_periods=26).mean()
+    n = max(1, len(series))
+    fast = series.ewm(span=12, adjust=False, min_periods=min(12, n)).mean()
+    slow = series.ewm(span=26, adjust=False, min_periods=min(26, n)).mean()
     line = fast - slow
-    signal = line.ewm(span=9, adjust=False, min_periods=9).mean()
+    signal = line.ewm(span=9, adjust=False, min_periods=min(9, n)).mean()
     return line, signal, line - signal
 
 
 def prepare_indicators(df15: pd.DataFrame, df1h: pd.DataFrame):
     a, b = df15.copy(), df1h.copy()
+    n15 = max(1, len(a))
+    n1h = max(1, len(b))
     for span in (20, 50, 200):
-        a[f"ema{span}"] = a["close"].ewm(span=span, adjust=False, min_periods=min(span, len(a))).mean()
+        a[f"ema{span}"] = a["close"].ewm(span=span, adjust=False, min_periods=min(span, n15)).mean()
     a["rsi"] = compute_rsi(a["close"])
     a["atr"] = compute_atr(a)
     a["vol_sma20"] = a["volume"].rolling(20, min_periods=1).mean()
@@ -452,7 +455,7 @@ def prepare_indicators(df15: pd.DataFrame, df1h: pd.DataFrame):
     a["macd_above_sig"] = macd > signal
 
     for span in (50, 200):
-        b[f"ema{span}"] = b["close"].ewm(span=span, adjust=False, min_periods=min(span, len(b))).mean()
+        b[f"ema{span}"] = b["close"].ewm(span=span, adjust=False, min_periods=min(span, n1h)).mean()
     return a, b
 
 
@@ -530,8 +533,8 @@ def evaluate_row(
         raise ValueError(f"داده یک‌ساعته برای {symbol} موجود نیست.")
     h = htf.iloc[-1]
 
-    required = ["ema20", "ema50", "ema200", "rsi", "atr", "vol_sma20", "macd_hist"]
-    if any(pd.isna(candle[x]) for x in required) or pd.isna(prev["macd_hist"]):
+    required = ["ema20", "ema50", "rsi", "atr", "vol_sma20"]
+    if any(pd.isna(candle[x]) for x in required):
         raise ValueError("داده اندیکاتورها هنوز warm-up نشده است.")
     if candle["vol_sma20"] <= 0 or candle["close"] <= 0 or candle["atr"] <= 0:
         raise ValueError("قیمت، ATR یا میانگین حجم نامعتبر است.")
@@ -539,10 +542,13 @@ def evaluate_row(
     entry = float(candle["close"])
     atr = float(candle["atr"])
     rsi = float(candle["rsi"])
-    ema20, ema50, ema200 = map(float, (candle["ema20"], candle["ema50"], candle["ema200"]))
+    ema20 = float(candle["ema20"])
+    ema50 = float(candle["ema50"])
+    ema200 = float(candle["ema200"]) if "ema200" in candle and pd.notna(candle["ema200"]) else ema50
     vol_ratio = float(candle["volume"] / candle["vol_sma20"])
-    macd_now, macd_prev = float(candle["macd_hist"]), float(prev["macd_hist"])
-    macd_bull = bool(candle["macd_above_sig"])
+    macd_now = float(candle["macd_hist"]) if "macd_hist" in candle and pd.notna(candle["macd_hist"]) else 0.0
+    macd_prev = float(prev["macd_hist"]) if "macd_hist" in prev and pd.notna(prev["macd_hist"]) else macd_now
+    macd_bull = bool(candle["macd_above_sig"]) if "macd_above_sig" in candle and pd.notna(candle["macd_above_sig"]) else (macd_now >= 0)
 
     h_close = float(h["close"])
     h_ema50 = float(h["ema50"]) if "ema50" in h and pd.notna(h["ema50"]) else ema50
@@ -1287,145 +1293,4 @@ def run_once(exchange: ccxt.Exchange, symbols: list[str], state: dict, run_idx: 
             if oi_updated:
                 state_changed = True
 
-            df15_idx = int(df15.index[df15["timestamp"] == closed15_ind.iloc[pos]["timestamp"]][0])
-            result = evaluate_row(
-                symbol,
-                df15,
-                df1h,
-                df15_idx,
-                funding_rate=funding,
-                oi_change_pct=oi_change,
-                trading_halted=halted,
-                in_cooldown=cooldown_on,
-                risk_capacity_ok=capacity_ok,
-            )
-            summaries.append(result)
-            logger.info(
-                "%s %s %s | entry=%s | L/S=%s/%s",
-                symbol,
-                result["timestamp"],
-                result["signal"],
-                result["entry"],
-                result["long_conf"],
-                result["short_conf"],
-            )
-
-            key = f"{result['timestamp']}|{result['signal']}"
-            if result["signal"] in {"LONG", "SHORT"} and state["last_alerts"].get(symbol) != key:
-                notional = float(result["position_usdt"])
-                entry_fee = _fee_usdt(notional, 1.0, side_fee_pct())
-                state["active_trades"].append(
-                    {
-                        "symbol": symbol,
-                        "timestamp": result["timestamp"],
-                        "signal": result["signal"],
-                        "entry": result["entry"],
-                        "stop_loss": result["stop_loss"],
-                        "initial_sl": result["stop_loss"],
-                        "tp1": result["tp1"],
-                        "take_profit": result["take_profit"],
-                        "position_usdt": notional,
-                        "tp1_hit": False,
-                        "remaining_weight": 1.0,
-                        "entry_fee_remaining": entry_fee,
-                        "last_processed_candle": result["timestamp"],
-                    }
-                )
-                state["last_alerts"][symbol] = key
-                state["last_signal_ts"][symbol] = result["timestamp"]
-                try:
-                    append_csv(SIGNALS_CSV, SIGNAL_FIELDS, result)
-                except Exception:
-                    logger.exception("ثبت CSV سیگنال ناموفق بود.")
-                state_changed = True
-
-                active_count = len(state.get("active_trades", []))
-                curr_open_risk = open_risk_pct(state)
-                if send_telegram_message(
-                    format_signal_message(result, active_trades_count=active_count, open_risk=curr_open_risk)
-                ):
-                    sent += 1
-        except Exception as exc:
-            logger.exception("خطا در پردازش نماد %s: %s", symbol, exc)
-            run_notes.append(f"{symbol}: خطا در پردازش ({exc})")
-
-    _, risk_text, _ = get_daily_risk_state(state)
-    heartbeat_every = env_int("HEARTBEAT_EVERY_RUNS", 1, 0)
-    active_count_now = len(state.get("active_trades", []))
-    open_risk_now = open_risk_pct(state)
-
-    if sent == 0 and summaries and heartbeat_every and run_idx % heartbeat_every == 0:
-        send_telegram_message(
-            format_heartbeat_message(
-                summaries,
-                risk_text,
-                active_trades_count=active_count_now,
-                open_risk=open_risk_now,
-                closed_events=closed_events,
-            )
-        )
-    elif sent == 0 and not summaries:
-        send_telegram_message(
-            format_fallback_run_message(
-                symbols,
-                risk_text,
-                active_trades_count=active_count_now,
-                open_risk=open_risk_now,
-                notes=run_notes or ["هیچ نمادی برای خلاصه‌سازی باقی نماند."],
-                closed_events=closed_events,
-            )
-        )
-
-    if state_changed:
-        save_state(state)
-    return state
-
-
-def seconds_until_next_15m(buffer_seconds: int = 10) -> float:
-    now = utc_now().to_pydatetime()
-    minute = ((now.minute // 15) + 1) * 15
-    target = (
-        now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
-        if minute >= 60
-        else now.replace(minute=minute, second=0, microsecond=0)
-    ) + timedelta(seconds=buffer_seconds)
-    return max(1.0, (target - now).total_seconds())
-
-
-def main() -> None:
-    mode = os.getenv("RUN_MODE", "continuous").strip().lower()
-    raw_symbols = os.getenv("SYMBOLS", os.getenv("SYMBOL", "BTC/USDT"))
-    requested = [x.strip() for x in raw_symbols.split(",") if x.strip()]
-    if not requested:
-        raise ValueError("حداقل یک نماد در SYMBOLS تعریف کن.")
-
-    align = env_bool("ALIGN_TO_15M", True)
-    sleep_seconds = env_int("SLEEP_SECONDS", 900, 5)
-    run_number = env_int("GITHUB_RUN_NUMBER", 1, 1)
-
-    state = load_state()
-    exchange = build_exchange()
-    exchange.load_markets()
-    symbols = [resolve_symbol(exchange, x) for x in requested]
-    logger.info("ربات سیگنال/شبیه‌ساز شروع شد؛ سفارش واقعی ارسال نمی‌کند. نمادها: %s", ", ".join(symbols))
-
-    if mode == "once":
-        run_once(exchange, symbols, state, run_number)
-        return
-
-    step = 0
-    while True:
-        step += 1
-        try:
-            state = run_once(exchange, symbols, state, run_number + step - 1)
-        except KeyboardInterrupt:
-            logger.info("توقف توسط کاربر.")
-            break
-        except Exception:
-            logger.exception("خطای پیش‌بینی‌نشده در چرخه اصلی.")
-        wait = seconds_until_next_15m() if align else float(sleep_seconds)
-        time.sleep(wait)
-
-
-if __name__ == "__main__":
-    main()
+            df15_idx = int(df15.index[df15["timestamp"] == closed15_ind.iloc[pos]["
