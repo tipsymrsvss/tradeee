@@ -360,8 +360,8 @@ def _ohlcv_frame(rows: list, symbol: str, timeframe: str) -> pd.DataFrame:
 
 
 def fetch_market_data(exchange: ccxt.Exchange, symbol: str):
-    limit15 = env_int("OHLCV_LIMIT_15M", 500, 220)
-    limit1h = env_int("OHLCV_LIMIT_1H", 300, 220)
+    limit15 = env_int("OHLCV_LIMIT_15M", 200, 200)
+    limit1h = env_int("OHLCV_LIMIT_1H", 200, 200)
     retries = env_int("FETCH_RETRIES", 3, 1)
     last_error = None
     for attempt in range(1, retries + 1):
@@ -1253,10 +1253,10 @@ def run_once(exchange: ccxt.Exchange, symbols: list[str], state: dict, run_idx: 
             now = utc_now()
             closed15 = _closed_candles(raw15, 15, now)
             closed1h = _closed_candles(raw1h, 60, now)
-            if len(closed15) < 220 or len(closed1h) < 200:
+            if len(closed15) < 200 or len(closed1h) < 200:
                 msg = (
                     f"{symbol}: تاریخچه بسته‌شده برای EMA200 کافی نیست "
-                    f"(15m={len(closed15)}/220، 1h={len(closed1h)}/200)."
+                    f"(15m={len(closed15)}/200، 1h={len(closed1h)}/200)."
                 )
                 logger.warning(msg)
                 run_notes.append(msg)
