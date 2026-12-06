@@ -1,3 +1,4 @@
+import json
 import os
 import time
 import logging
@@ -12,6 +13,8 @@ logging.basicConfig(
 )
 logger = logging.getLogger("signal_engine")
 
+STATE_FILE = os.getenv("STATE_FILE", ".signal_state.json").strip()
+
 
 def get_symbol_fa(symbol: str) -> str:
     clean = symbol.strip().upper().split(":")[0]
@@ -23,7 +26,32 @@ def get_symbol_fa(symbol: str) -> str:
     return mapping.get(clean, symbol)
 
 
-def send_telegram_message(text: str) -> bool:
+def load_state(path: str = STATE_FILE) -> dict:
+    if not path or not os.path.exists(path):
+        return {}
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return data if isinstance(data, dict) else {}
+    except Exception as exc:
+        logger.warning("خطا در خواندن فایل وضعیت %s: %s", path, exc)
+        return {}
+
+
+def save_state(state: dict, path: str = STATE_FILE) -> None:
+    if not path:
+        return
+    try:
+        parent = os.path.dirname(path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False, indent=2)
+    except Exception as exc:
+        logger.warning("خطا در ذخیره فایل وضعیت %s: %s", path, exc)
+
+
+def send_telegram_message(text: str, retries: int = 3) -> bool:
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
     if not token or not chat_id:
@@ -36,16 +64,18 @@ def send_telegram_message(text: str) -> bool:
         "text": text,
         "disable_web_page_preview": True,
     }
-    try:
-        resp = requests.post(url, json=payload, timeout=15)
-        if resp.status_code == 200:
-            logger.info("پیام تلگرام با موفقیت ارسال شد.")
-            return True
-        logger.error("خطای تلگرام %s: %s", resp.status_code, resp.text)
-        return False
-    except Exception as exc:
-        logger.error("خطا در ارسال پیام تلگرام: %s", exc)
-        return False
+    for attempt in range(1, retries + 1):
+        try:
+            resp = requests.post(url, json=payload, timeout=20)
+            if resp.status_code == 200:
+                logger.info("پیام تلگرام با موفقیت ارسال شد.")
+                return True
+            logger.error("خطای تلگرام (تلاش %s/%s) %s: %s", attempt, retries, resp.status_code, resp.text)
+        except Exception as exc:
+            logger.error("خطا در ارسال پیام تلگرام (تلاش %s/%s): %s", attempt, retries, exc)
+        if attempt < retries:
+            time.sleep(2 * attempt)
+    return False
 
 
 def format_signal_message(result: dict) -> str:
@@ -55,7 +85,7 @@ def format_signal_message(result: dict) -> str:
         f"• نوع سیگنال: {result['signal_fa']}\n"
         f"• سطح اطمینان: {result['confidence']} (خرید/لانگ: {result['long_conf']} | فروش/شورت: {result['short_conf']})\n"
         f"• قیمت ورود: {result['entry']}\n"
-        f"• حد ضرر: {result['stop_loss']}\n"
+        f"• حد ضرر: {result['stop_loss']} ({result['sl_pct']}%)\n"
         f"• حد سود اول: {result['tp1']}\n"
         f"• حد سود دوم: {result['take_profit']}\n"
         f"• نسبت سود به ضرر: {result['actual_rr']}\n"
@@ -66,28 +96,27 @@ def format_signal_message(result: dict) -> str:
     )
 
 
-def format_hold_message(result: dict) -> str:
-    return (
-        f"📊 گزارش بررسی بازار ({result['symbol_fa']})\n"
-        f"• زمان کندل: {result['timestamp']}\n"
-        f"• وضعیت فعلی: {result['signal_fa']}\n"
-        f"• قیمت فعلی: {result['entry']}\n"
-        f"• امتیاز خرید/لانگ و فروش/شورت: {result['long_conf']} / {result['short_conf']}\n"
-        f"• قدرت نسبی / درصد نوسان: {result['rsi']} / {result['atr_pct']}%\n"
-        f"• نسبت حجم: {result['vol_ratio']}\n"
-        f"• مرجع خرید/لانگ (حد ضرر / سود ۱ / سود ۲ / نسبت): {result['ref_sl_long']} / {result['ref_tp1_long']} / {result['ref_tp2_long']} / {result['ref_rr_long']}\n"
-        f"• مرجع فروش/شورت (حد ضرر / سود ۱ / سود ۲ / نسبت): {result['ref_sl_short']} / {result['ref_tp1_short']} / {result['ref_tp2_short']} / {result['ref_rr_short']}\n"
-        f"• حمایت / مقاومت نزدیک: {result['nearest_support']} / {result['nearest_resistance']}\n"
-        f"• نرخ فاندینگ / تغییر قراردادهای باز: {result['funding_rate']} / {result['oi_change_pct']}%\n"
-        f"• دلایل و فیلترها: {result['reasons']}"
-    )
+def format_heartbeat_message(summaries: list[dict]) -> str:
+    lines = ["🩺 گزارش ۱۵ دقیقه‌ای بازار (بدون سیگنال جدید)"]
+    for item in summaries:
+        lines.append(
+            f"• {item['symbol_fa']}: قیمت {item['entry']} | "
+            f"لانگ/شورت {item['long_conf']}/{item['short_conf']} | "
+            f"RSI {item['rsi']} | حجم {item['vol_ratio']}"
+        )
+    return "\n".join(lines)
 
 
 def build_exchange() -> ccxt.Exchange:
     market_type = os.getenv("MARKET_TYPE", "swap").strip().lower()
+    params = {
+        "enableRateLimit": True,
+        "timeout": 20000,
+    }
     if market_type == "swap" and hasattr(ccxt, "kucoinfutures"):
-        return ccxt.kucoinfutures({"enableRateLimit": True})
-    return ccxt.kucoin({"enableRateLimit": True, "options": {"defaultType": market_type}})
+        return ccxt.kucoinfutures(params)
+    params["options"] = {"defaultType": market_type}
+    return ccxt.kucoin(params)
 
 
 def resolve_symbol(exchange: ccxt.Exchange, raw_symbol: str) -> str:
@@ -99,12 +128,28 @@ def resolve_symbol(exchange: ccxt.Exchange, raw_symbol: str) -> str:
     return clean_raw
 
 
-def fetch_market_data(exchange: ccxt.Exchange, symbol: str, limit_15m: int = 240, limit_1h: int = 120):
-    ohlcv_15m = exchange.fetch_ohlcv(symbol, timeframe="15m", limit=limit_15m)
-    ohlcv_1h = exchange.fetch_ohlcv(symbol, timeframe="1h", limit=limit_1h)
-
-    if not ohlcv_15m or not ohlcv_1h:
-        raise ValueError(f"داده کندل برای نماد {symbol} دریافت نشد.")
+def fetch_market_data(
+    exchange: ccxt.Exchange,
+    symbol: str,
+    limit_15m: int = 240,
+    limit_1h: int = 240,
+    retries: int = 3,
+):
+    last_exc = None
+    for attempt in range(1, retries + 1):
+        try:
+            ohlcv_15m = exchange.fetch_ohlcv(symbol, timeframe="15m", limit=limit_15m)
+            ohlcv_1h = exchange.fetch_ohlcv(symbol, timeframe="1h", limit=limit_1h)
+            if not ohlcv_15m or not ohlcv_1h:
+                raise ValueError(f"داده کندل برای نماد {symbol} دریافت نشد.")
+            break
+        except Exception as exc:
+            last_exc = exc
+            logger.warning("تلاش %s/%s برای دریافت کندل %s ناموفق بود: %s", attempt, retries, symbol, exc)
+            if attempt < retries:
+                time.sleep(2 * attempt)
+    else:
+        raise last_exc
 
     df_15m = pd.DataFrame(
         ohlcv_15m, columns=["timestamp", "open", "high", "low", "close", "volume"]
@@ -179,6 +224,7 @@ def prepare_indicators(df_15m: pd.DataFrame, df_1h: pd.DataFrame) -> tuple[pd.Da
     df15["macd_above_sig"] = macd_line > signal_line
 
     df1h["ema50"] = df1h["close"].ewm(span=50, adjust=False).mean()
+    df1h["ema200"] = df1h["close"].ewm(span=200, adjust=False).mean()
     return df15, df1h
 
 
@@ -191,12 +237,14 @@ def evaluate_row(
     oi_change_pct: float = 0.0,
 ) -> dict:
     symbol_fa = get_symbol_fa(symbol)
-    min_rr = float(os.getenv("MIN_RR", "1.3"))
-    min_conf = float(os.getenv("MIN_CONFIDENCE", "0.65"))
-    max_atr_pct = float(os.getenv("MAX_ATR_PCT", "3.0"))
-    min_vol_ratio = float(os.getenv("MIN_VOL_RATIO", "0.75"))
-    max_funding_abs = float(os.getenv("MAX_FUNDING_ABS", "0.0008"))
-    max_ema20_stretch_atr = float(os.getenv("MAX_EMA20_STRETCH_ATR", "1.8"))
+    min_rr = float(os.getenv("MIN_RR", "1.25"))
+    min_conf = float(os.getenv("MIN_CONFIDENCE", "0.55"))
+    max_atr_pct = float(os.getenv("MAX_ATR_PCT", "3.5"))
+    min_vol_ratio = float(os.getenv("MIN_VOL_RATIO", "0.65"))
+    max_funding_abs = float(os.getenv("MAX_FUNDING_ABS", "0.0010"))
+    max_ema20_stretch_atr = float(os.getenv("MAX_EMA20_STRETCH_ATR", "2.0"))
+    min_sl_pct = float(os.getenv("MIN_SL_PCT", "0.35"))
+    max_sl_pct = float(os.getenv("MAX_SL_PCT", "3.0"))
 
     candle_15m = df_15m.iloc[pos_15m]
     prev_15m = df_15m.iloc[pos_15m - 1] if pos_15m > 0 else candle_15m
@@ -219,7 +267,9 @@ def evaluate_row(
     macd_hist_prev = float(prev_15m["macd_hist"])
     macd_above_sig = bool(candle_15m["macd_above_sig"])
 
-    htf_bullish = bool(candle_1h["close"] > candle_1h["ema50"])
+    htf_ema50_bull = bool(candle_1h["close"] > candle_1h["ema50"])
+    htf_ema200_bull = bool(candle_1h["close"] > candle_1h["ema200"])
+    htf_bullish = htf_ema50_bull
     atr_pct = (atr / entry * 100.0) if entry > 0 else 0.0
     ema20_dist_atr = abs(entry - ema20) / atr
 
@@ -230,99 +280,126 @@ def evaluate_row(
     long_score = 0.0
     short_score = 0.0
     reasons = [
-        f"روند تایم فریم بالا: {'صعودی' if htf_bullish else 'نزولی'}",
-        f"درصد نوسان: {round(atr_pct, 2)}%",
-        f"نسبت حجم: {vol_ratio}",
+        f"روند ۱ساعته: {'صعودی' if htf_ema50_bull else 'نزولی'}",
+        f"نوسان: {round(atr_pct, 2)}%",
+        f"حجم: {vol_ratio}",
     ]
 
     if entry > ema20 > ema50:
         long_score += 0.25
         reasons.append("روند صعودی ۱۵ دقیقه")
-    elif entry > ema50 and entry >= ema20 * 0.998:
+    elif entry > ema50 and entry >= ema20 * 0.997:
         long_score += 0.15
         reasons.append("تمایل صعودی ۱۵ دقیقه")
     elif entry < ema20 < ema50:
         short_score += 0.25
         reasons.append("روند نزولی ۱۵ دقیقه")
-    elif entry < ema50 and entry <= ema20 * 1.002:
+    elif entry < ema50 and entry <= ema20 * 1.003:
         short_score += 0.15
         reasons.append("تمایل نزولی ۱۵ دقیقه")
 
-    if htf_bullish and entry > ema200:
+    if htf_ema50_bull and entry > ema200:
         long_score += 0.20
-        reasons.append("روند کلی صعودی")
-    elif (not htf_bullish) and entry < ema200:
+        if htf_ema200_bull:
+            long_score += 0.05
+            reasons.append("هم‌راستایی کامل با روند ۱ساعته")
+        else:
+            reasons.append("روند کلی صعودی")
+    elif (not htf_ema50_bull) and entry < ema200:
         short_score += 0.20
-        reasons.append("روند کلی نزولی")
+        if not htf_ema200_bull:
+            short_score += 0.05
+            reasons.append("هم‌راستایی کامل با روند نزولی ۱ساعته")
+        else:
+            reasons.append("روند کلی نزولی")
     else:
         reasons.append("روند کلی ناهماهنگ")
 
-    bullish_candle = bool(candle_15m["close"] > candle_15m["open"])
-    bearish_candle = bool(candle_15m["close"] < candle_15m["open"])
-    prev_bullish = bool(prev_15m["close"] > prev_15m["open"])
-    prev_bearish = bool(prev_15m["close"] < prev_15m["open"])
+    c_open = float(candle_15m["open"])
+    c_high = float(candle_15m["high"])
+    c_low = float(candle_15m["low"])
+    c_range = max(c_high - c_low, 1e-9)
+    body_ratio = abs(entry - c_open) / c_range
 
-    if 36 <= rsi <= 68 and (bullish_candle or (prev_bullish and entry >= ema20)):
+    bullish_candle = bool(entry > c_open)
+    bearish_candle = bool(entry < c_open)
+    prev_bullish = bool(float(prev_15m["close"]) > float(prev_15m["open"]))
+    prev_bearish = bool(float(prev_15m["close"]) < float(prev_15m["open"]))
+
+    if 35 <= rsi <= 70 and (bullish_candle or (prev_bullish and entry >= ema20)):
         long_score += 0.15
-        reasons.append("مومنتوم صعودی مناسب")
-    elif rsi > 70:
+        if body_ratio >= 0.45 and bullish_candle:
+            long_score += 0.05
+            reasons.append("کندل صعودی قدرتمند و RSI مناسب")
+        else:
+            reasons.append("مومنتوم صعودی مناسب")
+    elif rsi > 72:
         long_score -= 0.15
         reasons.append("فیلتر اشباع خرید")
 
-    if 32 <= rsi <= 64 and (bearish_candle or (prev_bearish and entry <= ema20)):
+    if 30 <= rsi <= 65 and (bearish_candle or (prev_bearish and entry <= ema20)):
         short_score += 0.15
-        reasons.append("مومنتوم نزولی مناسب")
-    elif rsi < 30:
+        if body_ratio >= 0.45 and bearish_candle:
+            short_score += 0.05
+            reasons.append("کندل نزولی قدرتمند و RSI مناسب")
+        else:
+            reasons.append("مومنتوم نزولی مناسب")
+    elif rsi < 28:
         short_score -= 0.15
         reasons.append("فیلتر اشباع فروش")
 
     if macd_above_sig and macd_hist_now >= macd_hist_prev:
         long_score += 0.15
-        reasons.append("تایید مومنتوم MACD صعودی")
+        reasons.append("تایید MACD صعودی")
     elif (not macd_above_sig) and macd_hist_now <= macd_hist_prev:
         short_score += 0.15
-        reasons.append("تایید مومنتوم MACD نزولی")
+        reasons.append("تایید MACD نزولی")
 
     if vol_ratio >= min_vol_ratio:
         if entry >= ema20 and (bullish_candle or htf_bullish):
             long_score += 0.15
-            reasons.append("تایید حجم برای خرید/لانگ")
+            reasons.append("تایید حجم لانگ")
         elif entry <= ema20 and (bearish_candle or not htf_bullish):
             short_score += 0.15
-            reasons.append("تایید حجم برای فروش/شورت")
+            reasons.append("تایید حجم شورت")
     else:
-        reasons.append("حجم معاملات پایین")
+        reasons.append("حجم پایین")
 
     if oi_change_pct > 0:
         if entry >= ema20:
             long_score += 0.10
         elif entry <= ema20:
             short_score += 0.10
-        reasons.append(f"افزایش قراردادهای باز ({oi_change_pct}%)")
+        reasons.append(f"رشد OI ({oi_change_pct}%)")
 
     if ema20_dist_atr > max_ema20_stretch_atr:
         if entry > ema20:
             long_score -= 0.15
-            reasons.append("فاصله زیاد قیمت از EMA20 (ریسک اصلاح)")
+            reasons.append("کشیدگی زیاد نسبت به EMA20")
         else:
             short_score -= 0.15
-            reasons.append("فاصله زیاد قیمت از EMA20 (ریسک برگشت)")
+            reasons.append("کشیدگی زیاد نسبت به EMA20")
 
     if funding_rate > max_funding_abs:
         long_score -= 0.10
-        reasons.append("فاندینگ مثبت بالا (احتیاط در لانگ)")
+        reasons.append("فاندینگ مثبت بالا")
     elif funding_rate < -max_funding_abs:
         short_score -= 0.10
-        reasons.append("فاندینگ منفی شدید (احتیاط در شورت)")
+        reasons.append("فاندینگ منفی شدید")
 
     high_vol_blocked = atr_pct > max_atr_pct
     if high_vol_blocked:
-        reasons.append(f"مسدود به دلیل نوسان بالا (بیش از {max_atr_pct}%)")
+        reasons.append(f"مسدود به دلیل نوسان > {max_atr_pct}%")
 
     long_score = max(0.0, round(long_score, 2))
     short_score = max(0.0, round(short_score, 2))
 
-    sl_dist = max(atr * 1.3, entry * 0.004)
+    raw_sl_dist = atr * 1.25
+    min_sl_dist = entry * (min_sl_pct / 100.0)
+    max_sl_dist = entry * (max_sl_pct / 100.0)
+    sl_dist = min(max(raw_sl_dist, min_sl_dist), max_sl_dist)
+    sl_pct = round((sl_dist / entry) * 100.0, 2) if entry > 0 else 0.0
+
     ref_sl_long = entry - sl_dist
     ref_tp1_long = entry + sl_dist * 1.35
     raw_tp2_long = entry + sl_dist * 2.2
@@ -346,7 +423,7 @@ def evaluate_row(
     actual_rr = None
 
     if not high_vol_blocked:
-        if long_score >= min_conf and long_score > short_score and ref_rr_long >= min_rr and rsi <= 70:
+        if long_score >= min_conf and long_score > short_score and ref_rr_long >= min_rr and rsi <= 72:
             signal = "LONG"
             signal_fa = "خرید / لانگ"
             confidence = long_score
@@ -354,7 +431,7 @@ def evaluate_row(
             tp1 = round(ref_tp1_long, 4)
             take_profit = round(raw_tp2_long, 4)
             actual_rr = ref_rr_long
-        elif short_score >= min_conf and short_score > long_score and ref_rr_short >= min_rr and rsi >= 30:
+        elif short_score >= min_conf and short_score > long_score and ref_rr_short >= min_rr and rsi >= 28:
             signal = "SHORT"
             signal_fa = "فروش / شورت"
             confidence = short_score
@@ -373,6 +450,7 @@ def evaluate_row(
         "long_conf": long_score,
         "short_conf": short_score,
         "actual_rr": actual_rr,
+        "sl_pct": sl_pct,
         "entry": round(entry, 4),
         "rsi": round(rsi, 2),
         "atr": round(atr, 4),
@@ -381,183 +459,69 @@ def evaluate_row(
         "stop_loss": stop_loss,
         "tp1": tp1,
         "take_profit": take_profit,
-        "ref_sl_long": round(ref_sl_long, 4),
-        "ref_tp1_long": round(ref_tp1_long, 4),
-        "ref_tp2_long": round(raw_tp2_long, 4),
-        "ref_rr_long": ref_rr_long,
-        "ref_sl_short": round(ref_sl_short, 4),
-        "ref_tp1_short": round(ref_tp1_short, 4),
-        "ref_tp2_short": round(raw_tp2_short, 4),
-        "ref_rr_short": ref_rr_short,
         "nearest_support": round(nearest_support, 4),
         "nearest_resistance": round(nearest_resistance, 4),
         "funding_rate": funding_rate,
         "oi_change_pct": oi_change_pct,
         "reasons": " | ".join(reasons),
-        "data_source": "صرافی کوکوین",
     }
 
 
-def evaluate_symbol_once(
-    exchange: ccxt.Exchange,
-    symbol: str,
-    prev_oi: float | None,
-    last_alert_key: tuple[str, str] | None,
-):
-    use_closed_candle = os.getenv("USE_CLOSED_CANDLE", "true").lower() == "true"
-    df_15m_raw, df_1h_raw, funding_rate, oi_value = fetch_market_data(exchange, symbol)
-    df_15m, df_1h = prepare_indicators(df_15m_raw, df_1h_raw)
-
-    pos_15m = (len(df_15m) - 2) if (use_closed_candle and len(df_15m) >= 3) else (len(df_15m) - 1)
-
-    oi_change_pct = 0.0
-    if prev_oi and prev_oi > 0 and oi_value is not None:
-        oi_change_pct = round(((oi_value - prev_oi) / prev_oi) * 100.0, 2)
-
-    result = evaluate_row(
-        symbol=symbol,
-        df_15m=df_15m,
-        df_1h=df_1h,
-        pos_15m=pos_15m,
-        funding_rate=funding_rate,
-        oi_change_pct=oi_change_pct,
-    )
-
-    logger.info(
-        "[%s] %s | %s | entry=%s | long=%s short=%s | rsi=%s | vol=%s",
-        symbol,
-        result["timestamp"],
-        result["signal"],
-        result["entry"],
-        result["long_conf"],
-        result["short_conf"],
-        result["rsi"],
-        result["vol_ratio"],
-    )
-
-    send_hold = os.getenv("SEND_HOLD_ALERTS", "false").lower() == "true"
-    alert_key = (result["timestamp"], result["signal"])
-    if result["signal"] in ("LONG", "SHORT") and alert_key != last_alert_key:
-        if send_telegram_message(format_signal_message(result)):
-            last_alert_key = alert_key
-    elif send_hold and alert_key != last_alert_key:
-        if send_telegram_message(format_hold_message(result)):
-            last_alert_key = alert_key
-
-    next_oi = oi_value if oi_value is not None else prev_oi
-    return result, next_oi, last_alert_key
-
-
-def run_backtest(exchange: ccxt.Exchange, symbols: list[str]):
-    lookback_bars = int(os.getenv("BACKTEST_BARS", "120"))
-    hold_bars = int(os.getenv("BACKTEST_HOLD_BARS", "8"))
-
-    for raw_sym in symbols:
-        symbol = resolve_symbol(exchange, raw_sym)
-        df_15m_raw, df_1h_raw, _, _ = fetch_market_data(exchange, symbol, limit_15m=500, limit_1h=250)
-        df_15m, df_1h = prepare_indicators(df_15m_raw, df_1h_raw)
-
-        start_idx = max(50, len(df_15m) - lookback_bars - hold_bars - 1)
-        end_idx = len(df_15m) - hold_bars - 1
-
-        trades = []
-        for idx in range(start_idx, end_idx):
-            res = evaluate_row(symbol, df_15m, df_1h, idx)
-            if res["signal"] not in ("LONG", "SHORT"):
-                continue
-
-            entry = res["entry"]
-            sl = res["stop_loss"]
-            tp1 = res["tp1"]
-            risk = abs(entry - sl)
-            if risk <= 0:
-                continue
-
-            future_slice = df_15m.iloc[idx + 1 : idx + 1 + hold_bars]
-            outcome_r = None
-            for _, f_row in future_slice.iterrows():
-                high_p = float(f_row["high"])
-                low_p = float(f_row["low"])
-                if res["signal"] == "LONG":
-                    if low_p <= sl:
-                        outcome_r = -1.0
-                        break
-                    if high_p >= tp1:
-                        outcome_r = round((tp1 - entry) / risk, 2)
-                        break
-                else:
-                    if high_p >= sl:
-                        outcome_r = -1.0
-                        break
-                    if low_p <= tp1:
-                        outcome_r = round((entry - tp1) / risk, 2)
-                        break
-
-            if outcome_r is None:
-                last_close = float(future_slice.iloc[-1]["close"])
-                raw_pnl = (last_close - entry) if res["signal"] == "LONG" else (entry - last_close)
-                outcome_r = round(raw_pnl / risk, 2)
-
-            trades.append(outcome_r)
-
-        total_trades = len(trades)
-        wins = sum(1 for r in trades if r > 0)
-        win_rate = round((wins / total_trades) * 100.0, 1) if total_trades > 0 else 0.0
-        total_r = round(sum(trades), 2)
-        avg_r = round(total_r / total_trades, 2) if total_trades > 0 else 0.0
-
-        logger.info(
-            "=== بک‌تست %s (%s کندل) === سیگنال‌ها: %s | برد: %s (%s%%) | مجموع R: %s | میانگین R: %s",
-            symbol,
-            lookback_bars,
-            total_trades,
-            wins,
-            win_rate,
-            total_r,
-            avg_r,
-        )
-
-
 def main():
-    run_mode = os.getenv("RUN_MODE", "continuous").strip().lower()
-    interval = int(os.getenv("INTERVAL_SECONDS", "300"))
-    raw_symbols = os.getenv("SYMBOLS", os.getenv("SYMBOL", "BTC/USDT,ETH/USDT,SOL/USDT"))
+    raw_symbols = os.getenv("SYMBOLS", os.getenv("SYMBOL", "BTC/USDT,ETH/USDT"))
     symbols = [s.strip() for s in raw_symbols.split(",") if s.strip()]
+    use_closed_candle = os.getenv("USE_CLOSED_CANDLE", "true").lower() == "true"
+    heartbeat_every = int(os.getenv("HEARTBEAT_EVERY_RUNS", "1"))
+    run_count = int(os.getenv("GITHUB_RUN_NUMBER", "0"))
+
+    state = load_state(STATE_FILE)
+    last_alerts = state.get("last_alerts", {})
+    if not isinstance(last_alerts, dict):
+        last_alerts = {}
 
     exchange = build_exchange()
     exchange.load_markets()
-    resolved_symbols = [resolve_symbol(exchange, s) for s in symbols]
 
-    if run_mode == "backtest":
-        logger.info("شروع بک‌تست روی نمادها: %s", ", ".join(resolved_symbols))
-        run_backtest(exchange, resolved_symbols)
-        return
+    summaries = []
+    signals_sent = 0
+    state_changed = False
 
-    prev_oi_map: dict[str, float | None] = {s: None for s in resolved_symbols}
-    last_alert_map: dict[str, tuple[str, str] | None] = {s: None for s in resolved_symbols}
+    for raw_sym in symbols:
+        symbol = resolve_symbol(exchange, raw_sym)
+        try:
+            df_15m_raw, df_1h_raw, funding_rate, _ = fetch_market_data(exchange, symbol)
+            df_15m, df_1h = prepare_indicators(df_15m_raw, df_1h_raw)
+            pos_15m = (len(df_15m) - 2) if (use_closed_candle and len(df_15m) >= 3) else (len(df_15m) - 1)
+            res = evaluate_row(symbol, df_15m, df_1h, pos_15m, funding_rate=funding_rate)
+            summaries.append(res)
 
-    if run_mode == "once":
-        for sym in resolved_symbols:
-            _, prev_oi_map[sym], last_alert_map[sym] = evaluate_symbol_once(
-                exchange, sym, prev_oi_map[sym], last_alert_map[sym]
+            logger.info(
+                "[%s] %s | %s | entry=%s | long=%s short=%s | rsi=%s | vol=%s",
+                symbol,
+                res["timestamp"],
+                res["signal"],
+                res["entry"],
+                res["long_conf"],
+                res["short_conf"],
+                res["rsi"],
+                res["vol_ratio"],
             )
-        return
 
-    logger.info(
-        "شروع مانیتورینگ چند نمادی (%s) هر %s ثانیه",
-        ", ".join(resolved_symbols),
-        interval,
-    )
-    while True:
-        for sym in resolved_symbols:
-            try:
-                _, prev_oi_map[sym], last_alert_map[sym] = evaluate_symbol_once(
-                    exchange, sym, prev_oi_map[sym], last_alert_map[sym]
-                )
-            except Exception as exc:
-                logger.error("خطا در بررسی نماد %s: %s", sym, exc)
-        logger.info("انتظار به مدت %s ثانیه تا بررسی بعدی...", interval)
-        time.sleep(interval)
+            alert_key = f"{res['timestamp']}|{res['signal']}"
+            if res["signal"] in ("LONG", "SHORT") and last_alerts.get(symbol) != alert_key:
+                if send_telegram_message(format_signal_message(res)):
+                    last_alerts[symbol] = alert_key
+                    signals_sent += 1
+                    state_changed = True
+        except Exception as exc:
+            logger.error("خطا در بررسی نماد %s: %s", symbol, exc)
+
+    if state_changed:
+        state["last_alerts"] = last_alerts
+        save_state(state, STATE_FILE)
+
+    if signals_sent == 0 and summaries and heartbeat_every > 0 and (run_count % heartbeat_every == 0):
+        send_telegram_message(format_heartbeat_message(summaries))
 
 
 if __name__ == "__main__":
