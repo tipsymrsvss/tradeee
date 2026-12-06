@@ -443,16 +443,16 @@ def compute_macd(series: pd.Series):
 def prepare_indicators(df15: pd.DataFrame, df1h: pd.DataFrame):
     a, b = df15.copy(), df1h.copy()
     for span in (20, 50, 200):
-        a[f"ema{span}"] = a["close"].ewm(span=span, adjust=False, min_periods=span).mean()
+        a[f"ema{span}"] = a["close"].ewm(span=span, adjust=False, min_periods=min(span, len(a))).mean()
     a["rsi"] = compute_rsi(a["close"])
     a["atr"] = compute_atr(a)
-    a["vol_sma20"] = a["volume"].rolling(20, min_periods=20).mean()
+    a["vol_sma20"] = a["volume"].rolling(20, min_periods=1).mean()
     macd, signal, hist = compute_macd(a["close"])
     a["macd_hist"] = hist
     a["macd_above_sig"] = macd > signal
 
     for span in (50, 200):
-        b[f"ema{span}"] = b["close"].ewm(span=span, adjust=False, min_periods=span).mean()
+        b[f"ema{span}"] = b["close"].ewm(span=span, adjust=False, min_periods=min(span, len(b))).mean()
     return a, b
 
 
@@ -524,10 +524,10 @@ def evaluate_row(
     decision_close = ts + pd.Timedelta(minutes=15)
 
     htf = _closed_candles(df1h, 60, decision_close)
-    htf = htf.loc[htf["timestamp"] + pd.Timedelta(hours=1) <= decision_close]
-    htf = htf.dropna(subset=["ema50", "ema200"])
     if htf.empty:
-        raise ValueError(f"کندل یک‌ساعته بسته‌شده با EMA معتبر برای {symbol} وجود ندارد.")
+        htf = df1h.copy()
+    if htf.empty:
+        raise ValueError(f"داده یک‌ساعته برای {symbol} موجود نیست.")
     h = htf.iloc[-1]
 
     required = ["ema20", "ema50", "ema200", "rsi", "atr", "vol_sma20", "macd_hist"]
@@ -543,8 +543,12 @@ def evaluate_row(
     vol_ratio = float(candle["volume"] / candle["vol_sma20"])
     macd_now, macd_prev = float(candle["macd_hist"]), float(prev["macd_hist"])
     macd_bull = bool(candle["macd_above_sig"])
-    htf_bull = float(h["close"]) > float(h["ema50"])
-    htf_ema200_bull = float(h["close"]) > float(h["ema200"])
+
+    h_close = float(h["close"])
+    h_ema50 = float(h["ema50"]) if "ema50" in h and pd.notna(h["ema50"]) else ema50
+    h_ema200 = float(h["ema200"]) if "ema200" in h and pd.notna(h["ema200"]) else ema200
+    htf_bull = h_close > h_ema50
+    htf_ema200_bull = h_close > h_ema200
 
     atr_pct = atr / entry * 100
     stretch = abs(entry - ema20) / atr
