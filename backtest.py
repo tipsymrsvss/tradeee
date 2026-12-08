@@ -2,6 +2,7 @@ import os
 import time
 from typing import Any, Dict, List, Optional
 import ccxt
+import requests
 
 EXCHANGE_ID = os.getenv("EXCHANGE_ID", "kucoinfutures").strip()
 SYMBOL = os.getenv("SYMBOL", "BTC/USDT:USDT").strip()
@@ -10,6 +11,15 @@ HTF_TIMEFRAME = os.getenv("HTF_TIMEFRAME", "1h").strip()
 CANDLE_LIMIT = int(os.getenv("BT_LIMIT", "1500"))
 HTF_LIMIT = int(os.getenv("BT_HTF_LIMIT", "500"))
 FEE_PCT_ROUNDTRIP = float(os.getenv("FEE_PCT", "0.08"))
+
+BOT_TOKEN = (
+    os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    or "9053292070:AAEUe8Y2-LDOCct2TIS8KLLMHvpi88pTpVA"
+)
+CHAT_ID = (
+    os.getenv("TELEGRAM_CHAT_ID", "").strip()
+    or "1948007904"
+)
 
 PARAMS: Dict[str, Any] = {
     "fast_ema": 9,
@@ -35,6 +45,25 @@ PARAMS: Dict[str, Any] = {
     "max_move_atr_mult": 4.5,
     "min_room_atr_mult": 0.8,
 }
+
+
+def send_telegram(text: str) -> None:
+    if not BOT_TOKEN or not CHAT_ID or not text:
+        return
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+    for i in range(0, len(text), 3800):
+        part = text[i : i + 3800]
+        resp = requests.post(
+            url,
+            json={
+                "chat_id": CHAT_ID,
+                "text": part,
+                "parse_mode": "HTML",
+                "disable_web_page_preview": True,
+            },
+            timeout=15,
+        )
+        resp.raise_for_status()
 
 
 def compute_ema(values: List[float], period: int) -> List[float]:
@@ -267,10 +296,13 @@ def run_backtest() -> None:
     htf_ohlcv = fetch_ohlcv_paginated(exchange, SYMBOL, HTF_TIMEFRAME, HTF_LIMIT)
 
     if len(ohlcv) < 160:
-        print("Not enough historical candles fetched.")
+        msg = f"Backtest aborted: not enough candles for {SYMBOL}"
+        print(msg)
+        send_telegram(msg)
         return
 
     htf_tf_ms = exchange.parse_timeframe(HTF_TIMEFRAME) * 1000
+    tf_ms = exchange.parse_timeframe(TIMEFRAME) * 1000
     warmup = 130
     trades: List[Dict[str, Any]] = []
     open_trade: Optional[Dict[str, Any]] = None
@@ -307,14 +339,16 @@ def run_backtest() -> None:
             continue
 
         closed_slice = ohlcv[max(0, i - 220) : i + 1]
-        htf_closed_slice = [r for r in htf_ohlcv if (r[0] + htf_tf_ms) <= (bar_ts + exchange.parse_timeframe(TIMEFRAME) * 1000)]
+        htf_closed_slice = [r for r in htf_ohlcv if (r[0] + htf_tf_ms) <= (bar_ts + tf_ms)]
         sig = evaluate_at_bar(closed_slice, htf_closed_slice[-120:], PARAMS)
         if sig:
             open_trade = sig
 
     total = len(trades)
     if total == 0:
-        print(f"No completed trades found in last {len(ohlcv)} candles for {SYMBOL}.")
+        msg = f"<b>Backtest Result</b> | <code>{SYMBOL}</code> ({TIMEFRAME})\nNo completed trades in {len(ohlcv)} candles."
+        print(msg)
+        send_telegram(msg)
         return
 
     wins = sum(1 for t in trades if t["outcome"] == "WIN")
@@ -333,10 +367,18 @@ def run_backtest() -> None:
         peak = max(peak, equity)
         max_dd = max(max_dd, peak - equity)
 
-    print(f"Symbol: {SYMBOL} | TF: {TIMEFRAME} (HTF: {HTF_TIMEFRAME}) | Candles: {len(ohlcv)}")
-    print(f"Total Trades: {total} | Wins: {wins} | Losses: {losses}")
-    print(f"Win Rate: {win_rate:.2f}%")
-    print(f"Net PnL (in R): {net_r:+.2f}R | Profit Factor: {profit_factor:.2f} | Max DD: {max_dd:.2f}R")
+    pf_str = f"{profit_factor:.2f}" if profit_factor != float("inf") else "INF"
+    report = "\n".join([
+        f"<b>BACKTEST REPORT</b> | <code>{SYMBOL}</code>",
+        f"TF: <code>{TIMEFRAME} (HTF: {HTF_TIMEFRAME})</code> | Bars: <code>{len(ohlcv)}</code>",
+        f"<b>Win Rate: <code>{win_rate:.2f}%</code></b> ({wins}W / {losses}L | Total: {total})",
+        f"Net PnL: <code>{net_r:+.2f}R</code>",
+        f"Profit Factor: <code>{pf_str}</code>",
+        f"Max Drawdown: <code>{max_dd:.2f}R</code>",
+    ])
+
+    print(report)
+    send_telegram(report)
 
 
 if __name__ == "__main__":
