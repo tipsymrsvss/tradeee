@@ -27,23 +27,23 @@ PARAMS: Dict[str, Any] = {
     "trend_ema": 100,
     "htf_ema_period": 50,
     "rsi_period": 14,
-    "rsi_long_min": 50.0,
-    "rsi_long_max": 76.0,
+    "rsi_long_min": 48.0,
+    "rsi_long_max": 75.0,
     "rsi_short_min": 25.0,
-    "rsi_short_max": 50.0,
+    "rsi_short_max": 52.0,
     "vol_period": 20,
-    "vol_mult": 1.25,
+    "vol_mult": 1.12,
     "atr_period": 14,
     "sl_atr_mult": 1.5,
-    "tp_atr_mult": 3.0,
-    "min_atr_pct": 0.16,
-    "max_body_atr_mult": 2.3,
-    "max_ext_atr_mult": 2.4,
-    "lookback_swings": 8,
-    "lookback_levels": 20,
+    "tp_atr_mult": 2.2,
+    "min_atr_pct": 0.12,
+    "max_body_atr_mult": 2.4,
+    "max_ext_atr_mult": 2.2,
+    "lookback_swings": 6,
+    "lookback_levels": 16,
     "wave_bars": 6,
-    "max_move_atr_mult": 4.5,
-    "min_room_atr_mult": 0.8,
+    "max_move_atr_mult": 4.2,
+    "min_room_atr_mult": 0.6,
 }
 
 
@@ -322,18 +322,26 @@ def run_backtest() -> None:
                 hit_tp = bar_low <= open_trade["tp"]
 
             if hit_sl or hit_tp:
-                risk_dist = abs(open_trade["entry"] - open_trade["sl"])
-                fee_r = ((open_trade["entry"] * (FEE_PCT_ROUNDTRIP / 100.0)) / risk_dist) if risk_dist > 0 else 0.0
+                entry = float(open_trade["entry"])
+                sl = float(open_trade["sl"])
+                tp = float(open_trade["tp"])
+                risk_dist = abs(entry - sl)
+                fee_r = ((entry * (FEE_PCT_ROUNDTRIP / 100.0)) / risk_dist) if risk_dist > 0 else 0.0
+
                 if hit_sl:
                     r_pnl = -1.0 - fee_r
                     outcome = "LOSS"
+                    raw_pct = ((sl - entry) / entry * 100.0) if open_trade["side"] == "LONG" else ((entry - sl) / entry * 100.0)
                 else:
                     r_pnl = (PARAMS["tp_atr_mult"] / PARAMS["sl_atr_mult"]) - fee_r
                     outcome = "WIN"
+                    raw_pct = ((tp - entry) / entry * 100.0) if open_trade["side"] == "LONG" else ((entry - tp) / entry * 100.0)
 
+                pct_pnl = raw_pct - FEE_PCT_ROUNDTRIP
                 open_trade["exit_ts"] = bar_ts
                 open_trade["outcome"] = outcome
                 open_trade["r_pnl"] = r_pnl
+                open_trade["pct_pnl"] = pct_pnl
                 trades.append(open_trade)
                 open_trade = None
             continue
@@ -355,6 +363,7 @@ def run_backtest() -> None:
     losses = total - wins
     win_rate = (wins / total) * 100.0
     net_r = sum(t["r_pnl"] for t in trades)
+    total_pct = sum(t["pct_pnl"] for t in trades)
     gross_profit = sum(t["r_pnl"] for t in trades if t["r_pnl"] > 0)
     gross_loss = abs(sum(t["r_pnl"] for t in trades if t["r_pnl"] < 0))
     profit_factor = (gross_profit / gross_loss) if gross_loss > 0 else float("inf")
@@ -367,14 +376,21 @@ def run_backtest() -> None:
         peak = max(peak, equity)
         max_dd = max(max_dd, peak - equity)
 
+    trade_lines = []
+    for idx, t in enumerate(trades, start=1):
+        trade_lines.append(
+            f"#{idx} {t['side']} | {t['outcome']} | <code>{t['pct_pnl']:+.2f}%</code> (<code>{t['r_pnl']:+.2f}R</code>)"
+        )
+
     pf_str = f"{profit_factor:.2f}" if profit_factor != float("inf") else "INF"
     report = "\n".join([
         f"<b>BACKTEST REPORT</b> | <code>{SYMBOL}</code>",
         f"TF: <code>{TIMEFRAME} (HTF: {HTF_TIMEFRAME})</code> | Bars: <code>{len(ohlcv)}</code>",
         f"<b>Win Rate: <code>{win_rate:.2f}%</code></b> ({wins}W / {losses}L | Total: {total})",
-        f"Net PnL: <code>{net_r:+.2f}R</code>",
-        f"Profit Factor: <code>{pf_str}</code>",
-        f"Max Drawdown: <code>{max_dd:.2f}R</code>",
+        f"Net PnL: <code>{total_pct:+.2f}%</code> (<code>{net_r:+.2f}R</code>)",
+        f"Profit Factor: <code>{pf_str}</code> | Max DD: <code>{max_dd:.2f}R</code>",
+        "<b>Trades:</b>",
+        *trade_lines,
     ])
 
     print(report)
