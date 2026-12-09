@@ -6,7 +6,7 @@ on:
     paths:
       - "aitrader_work/**/*.py"
       - "aitrader_work/tests/**"
-      - "aitrader_work/requirements.txt"
+      - "tradeee-main/aitrader_work/requirements.txt"
       - ".github/workflows/tests.yml"
   pull_request:
     branches: [main, master]
