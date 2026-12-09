@@ -14,9 +14,9 @@ concurrency:
 
 jobs:
   scan:
-    name: Scan all Spot and Futures markets
+    name: Scan all markets (15m and 4h)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: tradeee-main/aitrader_work
@@ -43,8 +43,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - name: Scan all active spot markets
-        id: spot
+          
+      - name: Scan Spot (15m)
+        id: spot_15m
         if: ${{ always() && steps.install.outcome == 'success' }}
         continue-on-error: true
         env:
@@ -52,8 +53,9 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PYTHONUNBUFFERED: "1"
         run: python scanner.py --config config_spot.yaml
-      - name: Scan all active futures markets
-        id: futures
+        
+      - name: Scan Futures (15m)
+        id: futures_15m
         if: ${{ always() && steps.install.outcome == 'success' }}
         continue-on-error: true
         env:
@@ -61,12 +63,33 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PYTHONUNBUFFERED: "1"
         run: python scanner.py --config config_futures.yaml
+
+      - name: Scan Macro Spot (4h)
+        id: macro_spot
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PYTHONUNBUFFERED: "1"
+        run: python scanner.py --config config_macro_spot.yaml
+
+      - name: Scan Macro Futures (4h)
+        id: macro_futures
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PYTHONUNBUFFERED: "1"
+        run: python scanner.py --config config_macro_futures.yaml
+
       - name: Persist signal and news state
         if: ${{ always() && steps.install.outcome == 'success' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          files=(seen_signals_spot.json seen_signals_futures.json news_cache.json news_history.json)
+          files=(seen_signals_spot.json seen_signals_futures.json seen_signals_macro_spot.json seen_signals_macro_futures.json news_cache.json news_history.json)
           existing=()
           for f in "${files[@]}"; do
             [ -f "$f" ] && existing+=("$f")
@@ -90,12 +113,15 @@ jobs:
             echo "Push failed (attempt $i), retrying in $((i*3))s..."
             sleep $((i*3))
           done
-      - name: Fail workflow if either scanner failed
+          
+      - name: Fail workflow if any scanner failed
         if: always()
         run: |
           if [[ "${{ steps.install.outcome }}" != "success" \
-             || "${{ steps.spot.outcome }}" != "success" \
-             || "${{ steps.futures.outcome }}" != "success" ]]; then
+             || "${{ steps.spot_15m.outcome }}" != "success" \
+             || "${{ steps.futures_15m.outcome }}" != "success" \
+             || "${{ steps.macro_spot.outcome }}" != "success" \
+             || "${{ steps.macro_futures.outcome }}" != "success" ]]; then
             echo "One or more scanner stages failed."
             exit 1
           fi
