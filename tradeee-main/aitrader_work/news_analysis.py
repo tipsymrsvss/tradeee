@@ -197,8 +197,18 @@ def apply_news_overlay(signal, assessment, cfg):
     out["news_count"]=assessment.get("count",0)
     high_min=float(cfg.get("high_score",78)); limited_min=float(cfg.get("limited_score",68))
     if score < limited_min: return None
+    
     out["quality"]="HIGH" if score>=high_min else "LIMITED"
-    out["suggested_risk_multiplier"] = 1.0 if out["quality"]=="HIGH" else min(float(out.get("suggested_risk_multiplier",0.25)),float(cfg.get("limited_risk_multiplier",0.25)))
-    if news_score<0: out["suggested_risk_multiplier"]*=float(cfg.get("negative_news_risk_multiplier",0.5))
+    
+    # FIXED RISK MULTIPLIER LOGIC (Ensures positive news never increases risk above original)
+    current_risk = float(out.get("suggested_risk_multiplier", 1.0))
+    if out["quality"] == "HIGH":
+        out["suggested_risk_multiplier"] = min(current_risk, 1.0)
+    else:
+        out["suggested_risk_multiplier"] = min(current_risk, float(cfg.get("limited_risk_multiplier", 0.25)))
+        
+    if news_score<0: 
+        out["suggested_risk_multiplier"]*=float(cfg.get("negative_news_risk_multiplier",0.5))
+        
     out["reason"] = str(out.get("reason",""))+f" | News: {assessment.get('band')} ({news_score:+d}, {assessment.get('count',0)} headlines)"
     return out
