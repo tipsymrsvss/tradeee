@@ -1,3 +1,4 @@
+
 name: Historical Backtest
 
 on:
@@ -63,23 +64,28 @@ jobs:
     name: Run historical backtest
     runs-on: ubuntu-latest
     timeout-minutes: 55
+
     defaults:
       run:
-        working-directory: aitrader_work
+        working-directory: tradeee-main/aitrader_work
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: aitrader_work/requirements.txt
+          cache-dependency-path: tradeee-main/aitrader_work/requirements.txt
+
       - name: Install dependencies
         id: install
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+
       - name: Run historical backtest
         env:
           MARKET: ${{ inputs.market }}
@@ -100,24 +106,27 @@ jobs:
             CONFIG="config_futures.yaml"
             OUTPUT="backtest_futures"
           fi
+
           COMMON=(--days "$DAYS" --capital "$CAPITAL" --risk "$RISK"
             --max-open-positions "$MAX_OPEN" --max-portfolio-risk "$MAX_PORTFOLIO_RISK"
             --fee "$FEE" --slippage "$SLIPPAGE" --config "$CONFIG" --output "$OUTPUT")
+
           if [[ -n "$SYMBOLS" ]]; then
             read -r -a symbol_array <<< "$SYMBOLS"
             python backtest.py --symbols "${symbol_array[@]}" "${COMMON[@]}"
           else
             python backtest.py --top "$TOP" "${COMMON[@]}"
           fi
+
       - name: Upload backtest reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: historical-backtest-${{ inputs.market }}-${{ inputs.days }}d
           path: |
-            aitrader_work/backtest_spot_trades.csv
-            aitrader_work/backtest_spot_summary.json
-            aitrader_work/backtest_futures_trades.csv
-            aitrader_work/backtest_futures_summary.json
+            tradeee-main/aitrader_work/backtest_spot_trades.csv
+            tradeee-main/aitrader_work/backtest_spot_summary.json
+            tradeee-main/aitrader_work/backtest_futures_trades.csv
+            tradeee-main/aitrader_work/backtest_futures_summary.json
           if-no-files-found: warn
           retention-days: 30
