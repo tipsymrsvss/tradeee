@@ -65,14 +65,14 @@ jobs:
     timeout-minutes: 55
     defaults:
       run:
-        working-directory: aitrader_work
+        working-directory: tradeee-main/aitrader_work
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
       - name: Restore market-data cache
         uses: actions/cache@v4
         with:
-          path: aitrader_work/market_data_cache.sqlite
+          path: tradeee-main/aitrader_work/market_data_cache.sqlite
           key: market-data-${{ runner.os }}-backtest-${{ inputs.market }}
           restore-keys: |
             market-data-${{ runner.os }}-
@@ -81,7 +81,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: aitrader_work/requirements.txt
+          cache-dependency-path: tradeee-main/aitrader_work/requirements.txt
       - name: Install dependencies
         id: install
         run: |
@@ -129,9 +129,9 @@ jobs:
         with:
           name: historical-backtest-${{ inputs.market }}-${{ inputs.days }}d-${{ inputs.symbols || inputs.top }}
           path: |
-            aitrader_work/backtest_spot_trades.csv
-            aitrader_work/backtest_spot_summary.json
-            aitrader_work/backtest_futures_trades.csv
-            aitrader_work/backtest_futures_summary.json
+            tradeee-main/aitrader_work/backtest_spot_trades.csv
+            tradeee-main/aitrader_work/backtest_spot_summary.json
+            tradeee-main/aitrader_work/backtest_futures_trades.csv
+            tradeee-main/aitrader_work/backtest_futures_summary.json
           if-no-files-found: warn
           retention-days: 30
