@@ -39,7 +39,8 @@ def tf_ms(tf: str) -> int:
 
 async def fetch_history(exchange: Any, symbol: str, timeframe: str, since: int,
                         until: int, limit: int = 1000,
-                        cache_path: str = "market_data_cache.sqlite") -> list[list]:
+                        cache_path: str = "market_data_cache.sqlite",
+                        semaphore: asyncio.Semaphore | None = None) -> list[list]:
     """Incremental OHLCV cache; refreshes the last two candles and fills forward."""
     step = tf_ms(timeframe)
     os.makedirs(os.path.dirname(cache_path) or ".", exist_ok=True)
@@ -53,7 +54,11 @@ async def fetch_history(exchange: Any, symbol: str, timeframe: str, since: int,
         cursor = max(since, int(cached[-1][0]) - 2 * step) if cached else since
         rows = [list(r) for r in cached]
         while cursor < until:
-            batch = await exchange.fetch_ohlcv(symbol, timeframe, since=cursor, limit=limit)
+            if semaphore is None:
+                batch = await exchange.fetch_ohlcv(symbol, timeframe, since=cursor, limit=limit)
+            else:
+                async with semaphore:
+                    batch = await exchange.fetch_ohlcv(symbol, timeframe, since=cursor, limit=limit)
             if not batch:
                 break
             fresh = [r for r in batch if len(r) >= 6 and int(r[0]) < until]
@@ -184,7 +189,8 @@ def parse_args():
     p = argparse.ArgumentParser(description="Backtest configured scanner strategies")
     p.add_argument("--symbols", nargs="+", help="CCXT symbols, e.g. BTC/USDT:USDT")
     p.add_argument("--top", type=int, default=0, help="Use top N liquid swap symbols when --symbols omitted")
-    p.add_argument("--all-markets", action="store_true", help="Backtest every active linear USDT perpetual market")
+    p.add_argument("--all-markets", action="store_true", help="Backtest every eligible active USDT market on the configured exchange")
+    p.add_argument("--concurrency", type=int, default=5, help="Maximum concurrent OHLCV requests (default: 5)")
     p.add_argument("--days", type=int, default=180)
     p.add_argument("--fee", type=float, default=0.0006, help="Taker fee per side; 0.0006 = 0.06%%")
     p.add_argument("--slippage", type=float, default=0.0002, help="Adverse slippage per fill")
@@ -201,8 +207,8 @@ async def run():
     args = parse_args()
     if args.days < 1 or args.capital <= 0 or not 0 < args.risk <= 0.05:
         raise SystemExit("Use days>=1, capital>0 and risk between 0 and 0.05")
-    if args.max_hold_bars < 1 or args.top < 0:
-        raise SystemExit("Use max-hold-bars>=1 and top>=0")
+    if args.max_hold_bars < 1 or args.top < 0 or args.concurrency < 1 or args.concurrency > 10:
+        raise SystemExit("Use max-hold-bars>=1, top>=0 and concurrency between 1 and 10")
     if not 0 <= args.fee < 0.1 or not 0 <= args.slippage < 0.1:
         raise SystemExit("Fee and slippage must be fractions between 0 and 0.1")
     with open(args.config, encoding="utf-8") as f:
@@ -248,46 +254,77 @@ async def run():
         if not symbols:
             raise SystemExit("Provide --symbols, --all-markets, or set --top to a positive number")
 
-        for symbol in symbols:
-            print(f"[DATA] {symbol}: downloading {timeframe}" + (f" + {htf}" if htf else ""))
-            base = await fetch_history(exchange, symbol, timeframe, since - 250 * base_ms, until, cache_path=args.cache)
-            higher = await fetch_history(exchange, symbol, htf, since - 250 * htf_ms, until, cache_path=args.cache) if htf and htf_ms else []
-            # Keep only fully closed candles. Last row may still be forming.
-            base = [r for r in base if r[0] + base_ms <= until]
-            higher = [r for r in higher if r[0] + htf_ms <= until] if htf_ms else []
-            if len(base) < 220 or (htf and len(higher) < 55):
-                print(f"[WARN] {symbol}: insufficient history ({len(base)} base, {len(higher)} HTF)")
-                continue
-            for name, fn, params in strategy_entries:
-                candidates = []
-                busy_until_index = -1
-                start_idx = max(220, next((i for i, r in enumerate(base) if r[0] >= since), 220))
-                for i in range(start_idx, len(base) - args.max_hold_bars):
-                    if i <= busy_until_index:
-                        continue
-                    signal_ts = base[i][0] + base_ms
-                    # The strategy intentionally drops its last row (live forming candle).
-                    base_window = base[:i + 1] + [base[i]]
-                    h_window = None
-                    if htf_ms:
-                        h_closed = [r for r in higher if r[0] + htf_ms <= signal_ts]
-                        if not h_closed:
+        semaphore = asyncio.Semaphore(args.concurrency)
+        completed = 0
+        total_symbols = len(symbols)
+
+        async def process_symbol(symbol: str) -> list[dict]:
+            nonlocal completed
+            try:
+                print(f"[DATA] {symbol}: downloading {timeframe}" + (f" + {htf}" if htf else ""), flush=True)
+                base_task = fetch_history(
+                    exchange, symbol, timeframe, since - 250 * base_ms, until,
+                    cache_path=args.cache, semaphore=semaphore,
+                )
+                higher_task = fetch_history(
+                    exchange, symbol, htf, since - 250 * htf_ms, until,
+                    cache_path=args.cache, semaphore=semaphore,
+                ) if htf and htf_ms else None
+                if higher_task is not None:
+                    base, higher = await asyncio.gather(base_task, higher_task)
+                else:
+                    base, higher = await base_task, []
+
+                # Keep only fully closed candles. Last row may still be forming.
+                base = [r for r in base if r[0] + base_ms <= until]
+                higher = [r for r in higher if r[0] + htf_ms <= until] if htf_ms else []
+                if len(base) < 220 or (htf and len(higher) < 55):
+                    print(f"[WARN] {symbol}: insufficient history ({len(base)} base, {len(higher)} HTF)", flush=True)
+                    return []
+
+                symbol_trades = []
+                for name, fn, params in strategy_entries:
+                    candidates = []
+                    busy_until_index = -1
+                    start_idx = max(220, next((i for i, r in enumerate(base) if r[0] >= since), 220))
+                    for i in range(start_idx, len(base) - args.max_hold_bars):
+                        if i <= busy_until_index:
                             continue
-                        h_window = h_closed + [h_closed[-1]]
-                    sig = fn(symbol, base_window, timeframe, h_window, htf, params)
-                    if not sig:
-                        continue
-                    trade = make_trade(symbol, name, sig["side"], base[i], base[i + 1], sig,
-                                       base_ms, args.fee, args.slippage, args.max_hold_bars,
-                                       base, i + 1)
-                    trade["market_type"] = ex_cfg.get("market_type", "FUTURES" if ex_cfg.get("only_swap", True) else "SPOT")
-                    trade.update(historical_regime(base, i, sig))
-                    if trade["market_type"] == "SPOT" and trade["side"] == "SHORT":
-                        continue
-                    candidates.append(trade)
-                    exit_ts = datetime.fromisoformat(trade["exit_time"]).timestamp() * 1000
-                    busy_until_index = next((j for j in range(i + 1, len(base)) if base[j][0] >= exit_ts), len(base) - 1)
-                trades.extend(candidates)
+                        signal_ts = base[i][0] + base_ms
+                        # The strategy intentionally drops its last row (live forming candle).
+                        base_window = base[:i + 1] + [base[i]]
+                        h_window = None
+                        if htf_ms:
+                            h_closed = [r for r in higher if r[0] + htf_ms <= signal_ts]
+                            if not h_closed:
+                                continue
+                            h_window = h_closed + [h_closed[-1]]
+                        sig = fn(symbol, base_window, timeframe, h_window, htf, params)
+                        if not sig:
+                            continue
+                        trade = make_trade(symbol, name, sig["side"], base[i], base[i + 1], sig,
+                                           base_ms, args.fee, args.slippage, args.max_hold_bars,
+                                           base, i + 1)
+                        trade["market_type"] = ex_cfg.get("market_type", "FUTURES" if ex_cfg.get("only_swap", True) else "SPOT")
+                        trade.update(historical_regime(base, i, sig))
+                        if trade["market_type"] == "SPOT" and trade["side"] == "SHORT":
+                            continue
+                        candidates.append(trade)
+                        exit_ts = datetime.fromisoformat(trade["exit_time"]).timestamp() * 1000
+                        busy_until_index = next((j for j in range(i + 1, len(base)) if base[j][0] >= exit_ts), len(base) - 1)
+                    symbol_trades.extend(candidates)
+                return symbol_trades
+            except Exception as exc:
+                print(f"[ERROR] {symbol}: {type(exc).__name__}: {exc}", flush=True)
+                return []
+            finally:
+                completed += 1
+                if completed % 25 == 0 or completed == total_symbols:
+                    print(f"[PROGRESS] {completed}/{total_symbols} markets completed", flush=True)
+
+        batches = await asyncio.gather(*(process_symbol(symbol) for symbol in symbols))
+        for batch in batches:
+            trades.extend(batch)
     finally:
         await exchange.close()
 
@@ -297,6 +334,7 @@ async def run():
     summary["symbols_requested"] = args.symbols if args.symbols else (f"all active {ex_cfg.get('market_type', 'FUTURES')} USDT markets" if args.all_markets else f"top {args.top} liquid markets")
     summary["market_type"] = ex_cfg.get("market_type", "FUTURES" if ex_cfg.get("only_swap", True) else "SPOT")
     summary["symbols_scanned"] = len(symbols) if "symbols" in locals() else 0
+    summary["request_concurrency"] = args.concurrency
     summary["timeframe"] = timeframe
     summary["higher_timeframe"] = htf
     summary["fee_per_side"] = args.fee
