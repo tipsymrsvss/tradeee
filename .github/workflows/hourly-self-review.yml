@@ -117,7 +117,6 @@ jobs:
           if errors:
               msg = "Backtest outputs incomplete:\n- " + "\n- ".join(errors)
               print(msg)
-              # Save error to a file for Telegram
               with open("verify_error.log", "w", encoding="utf-8") as f:
                   f.write(msg)
           else:
@@ -156,7 +155,6 @@ jobs:
             sleep $((i*3))
           done
 
-      # 🟢 NEW STEP: Send logs to Telegram (Always runs)
       - name: Send Hourly Review Status to Telegram
         if: always()
         env:
@@ -166,7 +164,7 @@ jobs:
           VERIFY_COMPLETE: ${{ steps.verify.outputs.complete }}
         run: |
           python - <<'PY'
-          import os, requests
+          import os, requests, html
           
           token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
           chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
@@ -179,12 +177,22 @@ jobs:
               
           msg = f"🤖 <b>Hourly Self-Review Report</b>\nStatus: <b>{status.upper()}</b>\nVerified: <code>{verify}</code>\n\n"
           
-          # Attach errors if verification failed
           if verify != "true":
               msg += "⚠️ <b>Errors / Incomplete Data:</b>\n"
               if os.path.exists("verify_error.log"):
                   with open("verify_error.log", "r", encoding="utf-8") as f:
-                      msg += "<code>" + f.read()[:3500] + "</code>"
+                      msg += "<code>" + html.escape(f.read()[:1500]) + "</code>\n\n"
+              
+              log_text = ""
+              if os.path.exists("spot_backtest.log"):
+                  with open("spot_backtest.log", "r", encoding="utf-8") as f:
+                      log_text += f.read()[-1000:] + "\n"
+              if os.path.exists("futures_backtest.log"):
+                  with open("futures_backtest.log", "r", encoding="utf-8") as f:
+                      log_text += f.read()[-1000:] + "\n"
+                      
+              if log_text:
+                  msg += f"🔍 <b>Terminal Output:</b>\n<code>{html.escape(log_text[:2000])}</code>"
               else:
                   msg += "Check GitHub Actions logs for details."
           else:
