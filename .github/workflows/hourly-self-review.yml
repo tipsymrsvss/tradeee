@@ -122,38 +122,6 @@ jobs:
           else:
               print("Both market-type reports verified.")
           PY
-          
-      - name: Analyze results and update learning memory
-        id: learn
-        if: ${{ steps.verify.outputs.complete == 'true' && steps.spot.outcome == 'success' && steps.futures.outcome == 'success' }}
-        run: |
-          python learn_from_backtest.py --trades hourly_spot_trades.csv hourly_futures_trades.csv
-          
-      - name: Record incomplete run without learning from it
-        if: ${{ steps.verify.outputs.complete != 'true' }}
-        run: |
-          printf '# گزارش اجرای ناقص\n\nحداقل یکی از بک‌تست‌های اسپات یا فیوچرز کامل نشده است. حافظه یادگیری به‌روزرسانی نشد.\n' > hourly_learning_report.md
-          
-      - name: Persist learning memory
-        if: ${{ always() && steps.verify.outputs.complete == 'true' && steps.learn.outcome == 'success' }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add learning_memory.json hourly_learning_report.md
-          if git diff --cached --quiet; then
-            echo "No learning-memory changes to commit."
-            exit 0
-          fi
-          git commit -m "chore: update hourly backtest learning memory [skip ci]"
-          for i in 1 2 3 4 5; do
-            if git pull --rebase origin "${GITHUB_REF_NAME}" \
-               && git push origin "HEAD:${GITHUB_REF_NAME}"; then
-              echo "Learning memory pushed on attempt $i"
-              break
-            fi
-            echo "Push failed (attempt $i), retrying in $((i*3))s..."
-            sleep $((i*3))
-          done
 
       - name: Send Hourly Review Status to Telegram
         if: always()
@@ -184,15 +152,15 @@ jobs:
                       msg += "<code>" + html.escape(f.read()[:1500]) + "</code>\n\n"
               
               log_text = ""
-              if os.path.exists("spot_backtest.log"):
+              if os.path.exists("error.log"):
+                  with open("error.log", "r", encoding="utf-8") as f:
+                      log_text += f.read()[-2500:] + "\n"
+              elif os.path.exists("spot_backtest.log"):
                   with open("spot_backtest.log", "r", encoding="utf-8") as f:
-                      log_text += f.read()[-1000:] + "\n"
-              if os.path.exists("futures_backtest.log"):
-                  with open("futures_backtest.log", "r", encoding="utf-8") as f:
-                      log_text += f.read()[-1000:] + "\n"
+                      log_text += f.read()[-2000:] + "\n"
                       
               if log_text:
-                  msg += f"🔍 <b>Terminal Output:</b>\n<code>{html.escape(log_text[:2000])}</code>"
+                  msg += f"🔍 <b>Terminal Output:</b>\n<pre>{html.escape(log_text[:2500])}</pre>"
               else:
                   msg += "Check GitHub Actions logs for details."
           else:
@@ -205,7 +173,7 @@ jobs:
           else:
               print("Telegram notification sent.")
           PY
-
+          
       - name: Fail workflow if any required backtest failed
         if: always()
         run: |
@@ -216,22 +184,3 @@ jobs:
             echo "One or more backtests failed; learning was not updated from incomplete data."
             exit 1
           fi
-          
-      - name: Upload hourly reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: hourly-self-review-${{ inputs.days || '30' }}d
-          path: |
-            tradeee-main/aitrader_work/hourly_spot_trades.csv
-            tradeee-main/aitrader_work/hourly_spot_summary.json
-            tradeee-main/aitrader_work/hourly_futures_trades.csv
-            tradeee-main/aitrader_work/hourly_futures_summary.json
-            tradeee-main/aitrader_work/hourly_learning_report.md
-            tradeee-main/aitrader_work/learning_memory.json
-            tradeee-main/aitrader_work/market_data_cache.sqlite
-            tradeee-main/aitrader_work/spot_backtest.log
-            tradeee-main/aitrader_work/futures_backtest.log
-            tradeee-main/aitrader_work/verify_error.log
-          if-no-files-found: warn
-          retention-days: 60
