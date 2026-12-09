@@ -177,7 +177,6 @@ def _htf_bias(htf_ohlcv: Optional[List[list]], htf_ema_period: int) -> Optional[
 
 
 def _compute_adx(ohlcv: List[list], period: int = 14) -> Optional[float]:
-    """Wilder-style ADX with continuous smoothing."""
     if period <= 1 or len(ohlcv) < period * 2 + 2:
         return None
     trs, plus_dms, minus_dms = [], [], []
@@ -341,6 +340,160 @@ def ai_market_analyst_v1(symbol: str, ohlcv: List[list], timeframe: str,
             "score_breakdown": parts,
             "reason": f"Strict confluence {side}: {score:.0f}/100 ({quality}); ADX={adx:.1f}, ATR%={atr_pct:.2f}, Vol={vol_ratio:.2f}x",
         })
+    if not candidates:
+        return None
+    return max(candidates, key=lambda item: item["confidence_score"])
+
+
+@register_strategy("macro_trend_rider")
+def macro_trend_rider(symbol: str, ohlcv: List[list], timeframe: str,
+                      htf_ohlcv: Optional[List[list]], htf_timeframe: str,
+                      params: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Strategy designed for 4H/Daily timeframes to catch large trend moves."""
+    fast_n = int(params.get("fast_ema", 21))
+    slow_n = int(params.get("slow_ema", 55))
+    trend_n = int(params.get("trend_ema", 200))
+    htf_n = int(params.get("htf_ema_period", 50))
+    rsi_n = int(params.get("rsi_period", 14))
+    atr_n = int(params.get("atr_period", 14))
+    vol_n = int(params.get("vol_period", 20))
+    swing_n = int(params.get("swing_lookback", 30))
+    market_type = str(params.get("market_type", "SPOT")).upper()
+    
+    min_score = float(params.get("min_score", 80))
+    limited_min_score = float(params.get("limited_min_score", 70))
+    min_atr_pct = float(params.get("min_atr_pct", 0.5))
+    max_atr_pct = float(params.get("max_atr_pct", 8.0))
+    min_vol_ratio = float(params.get("min_vol_ratio", 1.2))
+    max_vol_ratio = float(params.get("max_vol_ratio", 10.0))
+    min_adx = float(params.get("min_adx", 25.0))
+    sl_atr = float(params.get("sl_atr_mult", 2.5))
+    target_rr = float(params.get("target_rr", 3.5))
+
+    need = max(trend_n, slow_n, rsi_n, atr_n * 2, vol_n, swing_n, 30) + 5
+    if len(ohlcv) < need + 1 or not htf_ohlcv or len(htf_ohlcv) < htf_n + 3:
+        return None
+    
+    bars = ohlcv[:-1]
+    if len(bars) < need:
+        return None
+        
+    closes = [float(x[4]) for x in bars]
+    opens = [float(x[1]) for x in bars]
+    highs = [float(x[2]) for x in bars]
+    lows = [float(x[3]) for x in bars]
+    volumes = [float(x[5]) for x in bars]
+    price = closes[-1]
+    
+    if price <= 0:
+        return None
+
+    fast = compute_ema(closes, fast_n)
+    slow = compute_ema(closes, slow_n)
+    trend = compute_ema(closes, trend_n)
+    rsi = compute_rsi(closes, rsi_n)
+    atr = compute_atr(bars, atr_n)
+    adx = _compute_adx(bars, int(params.get("adx_period", 14)))
+    htf_bias = _htf_bias(htf_ohlcv, htf_n)
+    
+    if not fast or not slow or len(trend) < 2 or rsi is None or not atr or atr <= 0 or adx is None:
+        return None
+        
+    if htf_bias not in ("LONG", "SHORT"):
+        return None
+
+    avg_vol = sum(volumes[-vol_n - 1:-1]) / float(vol_n)
+    if avg_vol <= 0:
+        return None
+        
+    vol_ratio = volumes[-1] / avg_vol
+    atr_pct = atr / price * 100.0
+    
+    if not (min_atr_pct <= atr_pct <= max_atr_pct):
+        return None
+    if not (min_vol_ratio <= vol_ratio <= max_vol_ratio) or adx < min_adx:
+        return None
+
+    prev_fast, curr_fast = fast[-2], fast[-1]
+    prev_slow, curr_slow = slow[-2], slow[-1]
+    curr_trend = trend[-1]
+    trend_up = curr_trend > trend[-2]
+    trend_down = curr_trend < trend[-2]
+    
+    candle_range = max(highs[-1] - lows[-1], 1e-12)
+    close_location = (price - lows[-1]) / candle_range
+    body_ratio = abs(price - opens[-1]) / candle_range
+    
+    if candle_range > atr * float(params.get("max_candle_atr", 3.0)):
+        return None
+
+    recent_high = max(highs[-swing_n - 1:-1])
+    recent_low = min(lows[-swing_n - 1:-1])
+    long_break = price > recent_high
+    short_break = price < recent_low
+    long_reclaim = price > curr_fast and closes[-2] <= prev_fast and price > curr_slow
+    short_reclaim = price < curr_fast and closes[-2] >= prev_fast and price < curr_slow
+
+    candidates = []
+    for side in ("LONG", "SHORT"):
+        if market_type == "SPOT" and side == "SHORT":
+            continue
+            
+        is_long = side == "LONG"
+        
+        aligned = (
+            (curr_fast > curr_slow > curr_trend and curr_fast >= prev_fast)
+            if is_long else
+            (curr_fast < curr_slow < curr_trend and curr_fast <= prev_fast)
+        )
+        
+        macro = (price > curr_trend and trend_up) if is_long else (price < curr_trend and trend_down)
+        structure = (long_break or long_reclaim) if is_long else (short_break or short_reclaim)
+        close_confirm = close_location >= 0.65 if is_long else close_location <= 0.35
+        momentum = (55 <= rsi <= 75) if is_long else (25 <= rsi <= 45)
+        
+        parts = {
+            "htf_trend": 15 if htf_bias == side else 0,
+            "ema_alignment_slope": 15 if aligned else 0,
+            "macro_trend": 15 if macro else 0,
+            "market_structure": 20 if structure else 0,
+            "candle_close_confirmation": 10 if close_confirm else 0,
+            "momentum_rsi": 10 if momentum else 0,
+            "volume_expansion": 10 if vol_ratio >= 1.5 else 5,
+            "adx_strength": 5 if adx >= 30 else 0,
+        }
+        score = float(sum(parts.values()))
+        
+        if htf_bias != side or not macro or not aligned or not structure or not close_confirm:
+            continue
+            
+        if score < limited_min_score:
+            continue
+            
+        swing_stop = min(lows[-swing_n:]) if is_long else max(highs[-swing_n:])
+        raw_dist = max(atr * sl_atr, price - swing_stop if is_long else swing_stop - price)
+        max_stop = atr * float(params.get("max_stop_atr", 4.0))
+        stop_dist = min(raw_dist, max_stop)
+        
+        if stop_dist <= 0:
+            continue
+            
+        stop = price - stop_dist if is_long else price + stop_dist
+        target = price + stop_dist * target_rr if is_long else price - stop_dist * target_rr
+        quality = "HIGH" if score >= min_score else "LIMITED"
+        
+        candidates.append({
+            "symbol": symbol, "side": side, "timeframe": timeframe,
+            "htf_timeframe": htf_timeframe, "price": price,
+            "stop_loss": stop, "take_profit": target, "rr": target_rr,
+            "rsi": rsi, "vol_ratio": vol_ratio, "adx": adx, "atr_pct": atr_pct,
+            "timestamp": bars[-1][0], "confidence_score": score, "max_score": 100,
+            "quality": quality,
+            "suggested_risk_multiplier": 1.0 if quality == "HIGH" else 0.25,
+            "score_breakdown": parts,
+            "reason": f"Macro Trend {side}: {score:.0f}/100 ({quality}); ADX={adx:.1f}, ATR%={atr_pct:.2f}, Vol={vol_ratio:.2f}x",
+        })
+        
     if not candidates:
         return None
     return max(candidates, key=lambda item: item["confidence_score"])
