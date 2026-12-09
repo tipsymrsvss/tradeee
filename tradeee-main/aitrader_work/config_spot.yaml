@@ -2,7 +2,7 @@ exchange:
   id: kucoin
   quote: USDT
   only_swap: false
-  min_quote_volume_24h: 2000000
+  min_quote_volume_24h: 10000000  # 🔥 فقط کوین‌های بزرگ (بالای ۱۰ میلیون)
   max_symbols: 150
   blacklist: []
   concurrency: 5
@@ -18,9 +18,9 @@ scanner:
   htf_limit: 120
   state_file: seen_signals_spot.json
   send_heartbeat: true
-  cooldown_bars: 8
-  max_high_signals_per_run: 15
-  max_limited_signals_per_run: 3
+  cooldown_bars: 20              # 🔥 هر ۵ ساعت یکبار برای هر کوین
+  max_high_signals_per_run: 2    # حداکثر ۲ سیگنال در هر اسکن
+  max_limited_signals_per_run: 0
   log_errors_to_telegram: true
   strategies:
     - name: ai_market_analyst_v1
@@ -34,20 +34,20 @@ scanner:
         vol_period: 20
         swing_lookback: 12
         market_type: SPOT
-        min_score: 80
-        limited_min_score: 70
-        min_atr_pct: 0.15
-        max_atr_pct: 2.0
-        min_vol_ratio: 1.0
-        max_vol_ratio: 6.0
-        min_adx: 20
+        min_score: 90              # 🔥 فقط سیگنال‌های پرفکت (۹۰ به بالا)
+        limited_min_score: 90
+        min_atr_pct: 0.25
+        max_atr_pct: 1.50
+        min_vol_ratio: 1.8         # 🔥 حجم باید حداقل ۱.۸ برابر باشه
+        max_vol_ratio: 4.0
+        min_adx: 30                # 🔥 فقط روندهای فوق‌العاده قوی
         adx_period: 14
-        max_candle_atr: 2.5
+        max_candle_atr: 1.8
         limited_risk_multiplier: 0.25
-        sl_atr_mult: 1.6
-        target_rr: 2.2
-        max_stop_atr: 2.8
-        high_vol_atr_pct: 1.2
+        sl_atr_mult: 1.5
+        target_rr: 2.5
+        max_stop_atr: 2.5
+        high_vol_atr_pct: 1.0
 
 alerts:
   - name: console
@@ -62,7 +62,7 @@ news:
   enabled: true
   block_severe_negative: true
   score_weight: 1.0
-  high_score: 80
-  limited_score: 70
+  high_score: 90
+  limited_score: 90
   limited_risk_multiplier: 0.25
   negative_news_risk_multiplier: 0.5
