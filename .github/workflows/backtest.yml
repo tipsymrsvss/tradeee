@@ -1,3 +1,4 @@
+
 name: Historical Backtest
 
 on:
@@ -48,6 +49,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
+    defaults:
+      run:
+        working-directory: aitrader_work
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -57,6 +62,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: aitrader_work/requirements.txt
 
       - name: Install dependencies
         run: |
@@ -90,7 +96,7 @@ jobs:
         with:
           name: backtest-reports
           path: |
-            backtest_results_trades.csv
-            backtest_results_summary.json
+            aitrader_work/backtest_results_trades.csv
+            aitrader_work/backtest_results_summary.json
           if-no-files-found: warn
           retention-days: 30
