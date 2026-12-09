@@ -1,4 +1,8 @@
 {
-  "seen": [],
-  "last_fire": {}
+  "seen": [
+    "HANA/USDT:USDT:15m:ai_market_analyst_v1:1796789700000:LONG"
+  ],
+  "last_fire": {
+    "HANA/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1796789700000
+  }
 }
