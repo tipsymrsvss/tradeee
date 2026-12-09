@@ -88,6 +88,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
       - name: Run historical backtest
+        id: run_bt
         env:
           MARKET: ${{ inputs.market }}
           SYMBOLS: ${{ inputs.symbols }}
@@ -123,6 +124,65 @@ jobs:
           else
             python backtest.py --top "$TOP" "${COMMON[@]}"
           fi
+          
+      - name: Send Backtest Results to Telegram
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MARKET: ${{ inputs.market }}
+        run: |
+          python - <<'PY'
+          import os, json, requests, html
+          
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+          chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+          market = os.environ.get("MARKET", "unknown")
+          
+          if not token or not chat_id:
+              print("Telegram secrets missing. Skipping.")
+              exit(0)
+              
+          json_file = f"backtest_{market}_summary.json"
+          
+          if not os.path.exists(json_file):
+              msg = f"⚠️ <b>Backtest Failed ({market.upper()})</b>\nCould not find summary file. Check logs."
+          else:
+              try:
+                  with open(json_file, "r", encoding="utf-8") as f:
+                      data = json.load(f)
+                      
+                  trades = data.get("trades", 0)
+                  win_rate = data.get("win_rate_pct", 0.0)
+                  net_profit = data.get("net_profit", 0.0)
+                  net_return = data.get("net_return_pct", 0.0)
+                  max_dd = data.get("max_drawdown_pct", 0.0)
+                  profit_factor = data.get("profit_factor", 0.0)
+                  avg_r = data.get("average_r", 0.0)
+                  days = data.get("tested_days", "?")
+                  
+                  msg = (
+                      f"📊 <b>Backtest Results ({market.upper()})</b>\n"
+                      f"Period: <code>{days} days</code>\n\n"
+                      f"Total Trades: <code>{trades}</code>\n"
+                      f"Win Rate: <code>{win_rate:.1f}%</code>\n"
+                      f"Net Profit: <code>{net_profit:.2f} USDT</code>\n"
+                      f"Return: <b>{net_return:.2f}%</b>\n"
+                      f"Max Drawdown: <code>{max_dd:.2f}%</code>\n"
+                      f"Profit Factor: <code>{profit_factor}</code>\n"
+                      f"Average R: <code>{avg_r:.2f}</code>"
+                  )
+              except Exception as e:
+                  msg = f"⚠️ <b>Backtest Error ({market.upper()})</b>\nFailed to parse JSON: {html.escape(str(e))}"
+                  
+          url = f"https://api.telegram.org/bot{token}/sendMessage"
+          resp = requests.post(url, json={"chat_id": chat_id, "text": msg, "parse_mode": "HTML"})
+          if resp.status_code != 200:
+              print(f"Failed to send Telegram: {resp.text}")
+          else:
+              print("Telegram notification sent.")
+          PY
+
       - name: Upload backtest reports
         if: always()
         uses: actions/upload-artifact@v4
