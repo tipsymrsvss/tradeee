@@ -1,14 +1,4 @@
-"""Walk-forward, candle-based backtest for the configured scanner strategies.
 
-Examples:
-  python backtest.py --symbols BTC/USDT:USDT ETH/USDT:USDT --days 180
-  python backtest.py --top 20 --days 365 --capital 1000 --risk 0.01
-
-Entries occur at the next candle open. Fees and adverse slippage are charged on
-both sides. If SL and TP are both touched in one candle, SL wins (conservative).
-This is research tooling, not an execution simulator or profit guarantee.
-"""
-from __future__ import annotations
 import argparse
 import asyncio
 import csv
@@ -16,351 +6,822 @@ import json
 import math
 import os
 import sqlite3
+import time
 from datetime import datetime, timezone
-from typing import Any
+from pathlib import Path
 
 import ccxt.async_support as ccxt
 import yaml
-from registry import get_strategy
-from market_context import historical_regime
-
-DAY_MS = 86_400_000
 
 
-def tf_ms(tf: str) -> int:
-    units = {"m": 60_000, "h": 3_600_000, "d": DAY_MS, "w": 604_800_000}
-    if not isinstance(tf, str) or len(tf) < 2 or tf[-1] not in units:
-        raise ValueError(f"Unsupported timeframe: {tf}")
-    n = int(tf[:-1])
-    if n <= 0:
-        raise ValueError(f"Invalid timeframe: {tf}")
-    return n * units[tf[-1]]
+TIMEFRAME = "15m"
+HIGHER_TIMEFRAME = "1h"
+CACHE_DEFAULT = "market_data_cache.sqlite"
 
 
-async def fetch_history(exchange: Any, symbol: str, timeframe: str, since: int,
-                        until: int, limit: int = 1000,
-                        cache_path: str = "market_data_cache.sqlite",
-                        semaphore: asyncio.Semaphore | None = None) -> list[list]:
-    """Incremental OHLCV cache; refreshes the last two candles and fills forward."""
-    step = tf_ms(timeframe)
-    os.makedirs(os.path.dirname(cache_path) or ".", exist_ok=True)
-    key = f"{exchange.id}|{symbol}|{timeframe}"
-    with sqlite3.connect(cache_path) as db:
-        db.execute("CREATE TABLE IF NOT EXISTS candles (cache_key TEXT, ts INTEGER, o REAL, h REAL, l REAL, c REAL, v REAL, PRIMARY KEY(cache_key, ts))")
-        cached = db.execute(
-            "SELECT ts,o,h,l,c,v FROM candles WHERE cache_key=? AND ts>=? AND ts<? ORDER BY ts",
-            (key, since, until),
-        ).fetchall()
-        cursor = max(since, int(cached[-1][0]) - 2 * step) if cached else since
-        rows = [list(r) for r in cached]
-        while cursor < until:
-            if semaphore is None:
-                batch = await exchange.fetch_ohlcv(symbol, timeframe, since=cursor, limit=limit)
-            else:
-                async with semaphore:
-                    batch = await exchange.fetch_ohlcv(symbol, timeframe, since=cursor, limit=limit)
-            if not batch:
-                break
-            fresh = [r for r in batch if len(r) >= 6 and int(r[0]) < until]
-            if not fresh:
-                break
-            rows.extend(fresh)
-            last_ts = max(int(r[0]) for r in fresh)
-            next_cursor = last_ts + step
-            if next_cursor <= cursor:
-                raise RuntimeError(f"OHLCV pagination stalled for {symbol} {timeframe}")
-            cursor = next_cursor
-        unique = {int(r[0]): [int(r[0]), *[float(x) for x in r[1:6]]] for r in rows
-                  if len(r) >= 6 and all(math.isfinite(float(x)) for x in r[:6])}
-        result = [unique[k] for k in sorted(unique) if since <= k < until]
-        db.executemany(
-            "INSERT OR REPLACE INTO candles(cache_key,ts,o,h,l,c,v) VALUES(?,?,?,?,?,?,?)",
-            [(key, *r) for r in result],
+def utc_now_ms():
+    return int(datetime.now(timezone.utc).timestamp() * 1000)
+
+
+def timeframe_ms(timeframe):
+    return {
+        "15m": 15 * 60 * 1000,
+        "1h": 60 * 60 * 1000,
+    }[timeframe]
+
+
+def load_config(path):
+    with open(path, "r", encoding="utf-8") as f:
+        config = yaml.safe_load(f) or {}
+
+    if "exchange" not in config:
+        raise ValueError("Config is missing exchange section")
+
+    return config
+
+
+def setup_cache(path):
+    conn = sqlite3.connect(path)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS candles (
+            exchange TEXT NOT NULL,
+            symbol TEXT NOT NULL,
+            timeframe TEXT NOT NULL,
+            timestamp INTEGER NOT NULL,
+            open REAL,
+            high REAL,
+            low REAL,
+            close REAL,
+            volume REAL,
+            PRIMARY KEY(exchange, symbol, timeframe, timestamp)
         )
-        db.commit()
+    """)
+    conn.commit()
+    return conn
+
+
+def read_cache(conn, exchange_id, symbol, timeframe, since, until):
+    rows = conn.execute("""
+        SELECT timestamp, open, high, low, close, volume
+        FROM candles
+        WHERE exchange=? AND symbol=? AND timeframe=?
+          AND timestamp>=? AND timestamp<=?
+        ORDER BY timestamp
+    """, (exchange_id, symbol, timeframe, since, until)).fetchall()
+
+    return [list(row) for row in rows]
+
+
+def save_cache(conn, exchange_id, symbol, timeframe, candles):
+    if not candles:
+        return
+
+    conn.executemany("""
+        INSERT OR REPLACE INTO candles
+        (exchange, symbol, timeframe, timestamp, open, high, low, close, volume)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, [
+        (exchange_id, symbol, timeframe, *candle[:6])
+        for candle in candles
+    ])
+    conn.commit()
+
+
+async def fetch_history(
+    exchange,
+    symbol,
+    timeframe,
+    since,
+    until,
+    cache_conn,
+    exchange_id,
+    limit=1000,
+):
+    cached = read_cache(
+        cache_conn, exchange_id, symbol, timeframe, since, until
+    )
+
+    step = timeframe_ms(timeframe)
+
+    # Refresh the last two candles to avoid using an incomplete candle.
+    cached_until = cached[-1][0] if cached else since
+    cursor = max(since, cached_until - step * 2)
+
+    downloaded = []
+
+    while cursor <= until:
+        batch = None
+        last_error = None
+
+        for attempt in range(5):
+            try:
+                batch = await exchange.fetch_ohlcv(
+                    symbol,
+                    timeframe,
+                    since=cursor,
+                    limit=limit,
+                )
+                last_error = None
+                break
+
+            except (
+                ccxt.RateLimitExceeded,
+                ccxt.RequestTimeout,
+                ccxt.NetworkError,
+                ccxt.ExchangeNotAvailable,
+            ) as exc:
+                last_error = exc
+                wait = min(30, 2 ** attempt * 2)
+
+                print(
+                    f"[RETRY] {symbol} {timeframe}: "
+                    f"{type(exc).__name__}; waiting {wait}s "
+                    f"({attempt + 1}/5)",
+                    flush=True,
+                )
+                await asyncio.sleep(wait)
+
+        if last_error is not None:
+            raise last_error
+
+        if not batch:
+            break
+
+        downloaded.extend(batch)
+
+        last_timestamp = batch[-1][0]
+        next_cursor = last_timestamp + step
+
+        if next_cursor <= cursor:
+            break
+
+        cursor = next_cursor
+
+        if len(batch) < limit:
+            break
+
+        # Keep request frequency low to avoid KuCoin rate limits.
+        await asyncio.sleep(0.35)
+
+    if downloaded:
+        save_cache(
+            cache_conn, exchange_id, symbol, timeframe, downloaded
+        )
+
+    merged = {
+        candle[0]: candle
+        for candle in cached + downloaded
+        if since <= candle[0] <= until
+    }
+
+    return [merged[t] for t in sorted(merged)]
+
+
+def ema(values, period):
+    if len(values) < period:
+        return None
+
+    multiplier = 2 / (period + 1)
+    result = sum(values[:period]) / period
+
+    for value in values[period:]:
+        result = value * multiplier + result * (1 - multiplier)
+
     return result
 
 
+def rsi(values, period=14):
+    if len(values) <= period:
+        return None
+
+    gains = []
+    losses = []
+
+    for i in range(1, len(values)):
+        change = values[i] - values[i - 1]
+        gains.append(max(change, 0))
+        losses.append(max(-change, 0))
+
+    avg_gain = sum(gains[:period]) / period
+    avg_loss = sum(losses[:period]) / period
+
+    for i in range(period, len(gains)):
+        avg_gain = (avg_gain * (period - 1) + gains[i]) / period
+        avg_loss = (avg_loss * (period - 1) + losses[i]) / period
+
+    if avg_loss == 0:
+        return 100
+
+    rs = avg_gain / avg_loss
+    return 100 - (100 / (1 + rs))
 
 
-def make_trade(symbol: str, strategy: str, side: str, signal_candle: list,
-               entry_bar: list, signal: dict, base_ms: int,
-               fee: float, slippage: float, max_bars: int,
-               candles: list[list], entry_index: int) -> dict:
-    raw_entry = float(entry_bar[1])
-    fill = raw_entry * (1 + slippage if side == "LONG" else 1 - slippage)
-    signal_price = float(signal["price"])
-    sl_dist = abs(signal_price - float(signal["stop_loss"]))
-    tp_dist = abs(float(signal["take_profit"]) - signal_price)
-    if fill <= 0 or sl_dist <= 0 or tp_dist <= 0:
-        raise ValueError("Invalid entry or risk distances")
-    sl = fill - sl_dist if side == "LONG" else fill + sl_dist
-    tp = fill + tp_dist if side == "LONG" else fill - tp_dist
+def atr(candles, period=14):
+    if len(candles) <= period:
+        return None
 
-    exit_raw = None
-    exit_ts = None
-    outcome = "TIME_EXIT"
-    end = min(len(candles), entry_index + max_bars)
-    for bar in candles[entry_index:end]:
-        hi, lo = float(bar[2]), float(bar[3])
+    trs = []
+
+    for i in range(1, len(candles)):
+        high = candles[i][2]
+        low = candles[i][3]
+        previous_close = candles[i - 1][4]
+
+        trs.append(max(
+            high - low,
+            abs(high - previous_close),
+            abs(low - previous_close),
+        ))
+
+    return sum(trs[-period:]) / period
+
+
+def make_signal(base, higher):
+    closes = [c[4] for c in base]
+    higher_closes = [c[4] for c in higher]
+
+    if len(closes) < 220 or len(higher_closes) < 55:
+        return None
+
+    fast = ema(closes, 20)
+    slow = ema(closes, 50)
+    trend = ema(closes, 200)
+
+    htf_fast = ema(higher_closes, 20)
+    htf_slow = ema(higher_closes, 50)
+
+    current_rsi = rsi(closes)
+    current_atr = atr(base)
+
+    if None in (
+        fast, slow, trend, htf_fast, htf_slow,
+        current_rsi, current_atr
+    ):
+        return None
+
+    close = closes[-1]
+
+    if close <= 0 or current_atr <= 0:
+        return None
+
+    long_condition = (
+        close > trend
+        and fast > slow
+        and htf_fast > htf_slow
+        and 50 <= current_rsi <= 70
+    )
+
+    short_condition = (
+        close < trend
+        and fast < slow
+        and htf_fast < htf_slow
+        and 30 <= current_rsi <= 50
+    )
+
+    if long_condition:
+        return {
+            "side": "LONG",
+            "entry": close,
+            "sl": close - current_atr * 1.8,
+            "tp": close + current_atr * 3.0,
+            "reason": "EMA trend + HTF confirmation + RSI",
+        }
+
+    if short_condition:
+        return {
+            "side": "SHORT",
+            "entry": close,
+            "sl": close + current_atr * 1.8,
+            "tp": close - current_atr * 3.0,
+            "reason": "EMA trend + HTF confirmation + RSI",
+        }
+
+    return None
+
+
+def simulate_trade(
+    symbol,
+    side,
+    entry,
+    sl,
+    tp,
+    candles,
+    start_index,
+    fee,
+    slippage,
+    max_hold_bars,
+    risk_amount,
+):
+    entry_slippage = entry * slippage
+
+    if side == "LONG":
+        actual_entry = entry + entry_slippage
+        stop_distance = actual_entry - sl
+    else:
+        actual_entry = entry - entry_slippage
+        stop_distance = sl - actual_entry
+
+    if stop_distance <= 0:
+        return None
+
+    quantity = risk_amount / stop_distance
+    exit_price = None
+    exit_reason = "TIME"
+    exit_index = min(
+        len(candles) - 1,
+        start_index + max_hold_bars,
+    )
+
+    for i in range(start_index + 1, exit_index + 1):
+        high = candles[i][2]
+        low = candles[i][3]
+
         if side == "LONG":
-            hit_sl, hit_tp = lo <= sl, hi >= tp
+            if low <= sl:
+                exit_price = sl
+                exit_reason = "SL"
+                exit_index = i
+                break
+
+            if high >= tp:
+                exit_price = tp
+                exit_reason = "TP"
+                exit_index = i
+                break
+
         else:
-            hit_sl, hit_tp = hi >= sl, lo <= tp
-        if hit_sl:  # pessimistic tie-break when both levels print in same candle
-            exit_raw, exit_ts, outcome = sl, int(bar[0]), "LOSS"
-            break
-        if hit_tp:
-            exit_raw, exit_ts, outcome = tp, int(bar[0]), "WIN"
-            break
-    if exit_raw is None:
-        last = candles[end - 1]
-        exit_raw, exit_ts = float(last[4]), int(last[0])
+            if high >= sl:
+                exit_price = sl
+                exit_reason = "SL"
+                exit_index = i
+                break
 
-    exit_fill = exit_raw * (1 - slippage if side == "LONG" else 1 + slippage)
-    gross = ((exit_fill - fill) / fill if side == "LONG" else (fill - exit_fill) / fill)
-    # Approximate quote-currency fee on entry and exit notionals.
-    net = gross - fee - fee * (exit_fill / fill)
-    risk_fraction = sl_dist / fill
-    r_multiple = net / risk_fraction
+            if low <= tp:
+                exit_price = tp
+                exit_reason = "TP"
+                exit_index = i
+                break
+
+    if exit_price is None:
+        exit_price = candles[exit_index][4]
+
+    exit_slippage = exit_price * slippage
+
+    if side == "LONG":
+        actual_exit = exit_price - exit_slippage
+        gross = (actual_exit - actual_entry) * quantity
+    else:
+        actual_exit = exit_price + exit_slippage
+        gross = (actual_entry - actual_exit) * quantity
+
+    fees = (
+        abs(actual_entry * quantity) +
+        abs(actual_exit * quantity)
+    ) * fee
+
+    net = gross - fees
+
     return {
-        "symbol": symbol, "strategy": strategy, "side": side,
-        "signal_time": datetime.fromtimestamp(signal_candle[0] / 1000, timezone.utc).isoformat(),
-        "entry_time": datetime.fromtimestamp(entry_bar[0] / 1000, timezone.utc).isoformat(),
-        "entry": round(fill, 12), "stop_loss": round(sl, 12), "take_profit": round(tp, 12),
-        "exit_time": datetime.fromtimestamp(exit_ts / 1000, timezone.utc).isoformat(),
-        "exit": round(exit_fill, 12), "outcome": outcome,
-        "gross_return_pct": gross * 100, "net_return_pct": net * 100,
-        "risk_pct": risk_fraction * 100, "r_multiple": r_multiple,
-        "bars_held": max(1, int((exit_ts - entry_bar[0]) // base_ms) + 1),
-        "confidence_score": signal.get("confidence_score"),
-        "regime": signal.get("regime"),
-        "rsi": signal.get("rsi"),
-        "vol_ratio": signal.get("vol_ratio"),
-        "reason": signal.get("reason", ""),
+        "symbol": symbol,
+        "side": side,
+        "entry": actual_entry,
+        "exit": actual_exit,
+        "sl": sl,
+        "tp": tp,
+        "quantity": quantity,
+        "gross_pnl": gross,
+        "fees": fees,
+        "net_pnl": net,
+        "result": exit_reason,
+        "entry_time": datetime.fromtimestamp(
+            candles[start_index][0] / 1000,
+            timezone.utc,
+        ).isoformat(),
+        "exit_time": datetime.fromtimestamp(
+            candles[exit_index][0] / 1000,
+            timezone.utc,
+        ).isoformat(),
     }
 
 
-def summarize(trades: list[dict], starting_capital: float, risk_pct: float) -> dict:
+def market_matches(market, want_swap, quote):
+    if market.get("active") is False:
+        return False
+
+    if market.get("quote") != quote:
+        return False
+
+    if want_swap:
+        return (
+            market.get("swap") is True
+            and market.get("linear") is True
+            and market.get("settle") == quote
+        )
+
+    return (
+        market.get("spot") is True
+        and not market.get("contract")
+    )
+
+
+async def get_symbols(exchange, config, args):
+    quote = config.get("quote", "USDT")
+    want_swap = bool(config.get("only_swap", False))
+
+    if args.symbols:
+        selected = []
+
+        for symbol in args.symbols:
+            market = exchange.markets.get(symbol)
+
+            if market and market_matches(market, want_swap, quote):
+                selected.append(symbol)
+            else:
+                print(
+                    f"[WARN] {symbol}: wrong market type or unavailable; skipped"
+                )
+
+        return selected
+
+    markets = [
+        (symbol, market)
+        for symbol, market in exchange.markets.items()
+        if market_matches(market, want_swap, quote)
+    ]
+
+    if not args.all_markets and args.top <= 0:
+        raise SystemExit(
+            "Use --top 100 or --all-markets or provide --symbols"
+        )
+
+    if args.all_markets:
+        return [symbol for symbol, _ in markets]
+
+    tickers = await exchange.fetch_tickers()
+    ranked = []
+
+    for symbol, market in markets:
+        ticker = tickers.get(symbol) or {}
+
+        quote_volume = ticker.get("quoteVolume")
+        if quote_volume is None:
+            base_volume = ticker.get("baseVolume")
+            last = ticker.get("last")
+            if base_volume and last:
+                quote_volume = base_volume * last
+
+        if quote_volume is None:
+            continue
+
+        ranked.append((symbol, float(quote_volume)))
+
+    ranked.sort(key=lambda item: item[1], reverse=True)
+
+    return [symbol for symbol, _ in ranked[:args.top]]
+
+
+def write_csv(path, trades):
     if not trades:
-        return {"trades": 0, "starting_capital": starting_capital, "ending_equity": starting_capital}
-    equity, peak, max_dd = starting_capital, starting_capital, 0.0
-    wins = losses = 0
-    gross_profit = gross_loss = 0.0
-    curve = []
-    for t in sorted(trades, key=lambda x: (x["entry_time"], x["symbol"])):
-        r = float(t["r_multiple"])
-        pnl = equity * risk_pct * r
-        t["pnl_quote"] = pnl
-        t["equity_after"] = equity + pnl
-        equity += pnl
+        print(f"[INFO] No trades to write: {path}")
+        return
+
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(
+            f,
+            fieldnames=list(trades[0].keys()),
+        )
+        writer.writeheader()
+        writer.writerows(trades)
+
+
+def calculate_summary(trades, capital):
+    wins = [t for t in trades if t["net_pnl"] > 0]
+    losses = [t for t in trades if t["net_pnl"] <= 0]
+
+    gross_profit = sum(t["net_pnl"] for t in wins)
+    gross_loss = abs(sum(t["net_pnl"] for t in losses))
+
+    equity = capital
+    peak = capital
+    max_drawdown = 0
+
+    for trade in trades:
+        equity += trade["net_pnl"]
         peak = max(peak, equity)
-        max_dd = max(max_dd, (peak - equity) / peak if peak else 0.0)
-        curve.append({"time": t["exit_time"], "equity": equity})
-        # A TIME_EXIT can still be profitable or losing; classify by realized net PnL.
-        if pnl > 1e-12: wins += 1
-        elif pnl < -1e-12: losses += 1
-        if pnl > 0: gross_profit += pnl
-        elif pnl < 0: gross_loss += abs(pnl)
-    n = len(trades)
-    breakeven = sum(abs(float(t.get("pnl_quote", 0))) <= 1e-12 for t in trades)
-    time_exits = sum(t.get("outcome") == "TIME_EXIT" for t in trades)
-    long_n = sum(t["side"] == "LONG" for t in trades)
-    short_n = n - long_n
-    net_pnl = equity - starting_capital
+
+        if peak > 0:
+            drawdown = (peak - equity) / peak
+            max_drawdown = max(max_drawdown, drawdown)
+
+    profit_factor = (
+        gross_profit / gross_loss
+        if gross_loss > 0
+        else 0
+    )
+
     return {
-        "trades": n, "wins": wins, "losses": losses,
-        "breakeven": breakeven, "time_exits": time_exits,
-        "win_rate_pct": wins / n * 100,
-        "starting_capital": starting_capital, "ending_equity": equity,
-        "net_profit": net_pnl, "net_return_pct": net_pnl / starting_capital * 100,
-        "max_drawdown_pct": max_dd * 100,
-        "profit_factor": gross_profit / gross_loss if gross_loss else (None if gross_profit == 0 else "Infinity"),
-        "average_r": sum(float(t["r_multiple"]) for t in trades) / n,
-        "average_net_trade_pct": sum(float(t["net_return_pct"]) for t in trades) / n,
-        "long_trades": long_n, "short_trades": short_n,
-        "long_win_rate_pct": (sum(float(t.get("pnl_quote", 0)) > 1e-12 for t in trades if t["side"] == "LONG") / long_n * 100) if long_n else 0,
-        "short_win_rate_pct": (sum(float(t.get("pnl_quote", 0)) > 1e-12 for t in trades if t["side"] == "SHORT") / short_n * 100) if short_n else 0,
-        "equity_curve": curve,
+        "trades": len(trades),
+        "wins": len(wins),
+        "losses": len(losses),
+        "win_rate": (
+            len(wins) / len(trades) * 100
+            if trades else 0
+        ),
+        "net_pnl": sum(t["net_pnl"] for t in trades),
+        "return_percent": (
+            (equity / capital - 1) * 100
+            if capital > 0 else 0
+        ),
+        "profit_factor": profit_factor,
+        "max_drawdown_percent": max_drawdown * 100,
+        "ending_capital": equity,
     }
+
+
+async def run_backtest(args):
+    config = load_config(args.config)
+    ex_cfg = config["exchange"]
+
+    exchange_id = ex_cfg.get("id", "kucoin")
+    exchange_class = getattr(ccxt, exchange_id)
+
+    exchange_options = {
+        "enableRateLimit": True,
+        "timeout": 30000,
+        "options": {
+            "defaultType": (
+                "swap" if ex_cfg.get("only_swap", False)
+                else "spot"
+            )
+        },
+    }
+
+    exchange = exchange_class(exchange_options)
+    cache_conn = setup_cache(args.cache)
+
+    try:
+        await exchange.load_markets()
+
+        symbols = await get_symbols(exchange, ex_cfg, args)
+
+        if not symbols:
+            raise SystemExit("No valid markets selected")
+
+        print(
+            f"[INFO] Selected {len(symbols)} "
+            f"{'Futures' if ex_cfg.get('only_swap') else 'Spot'} markets",
+            flush=True,
+        )
+
+        end_time = utc_now_ms()
+        start_time = end_time - args.days * 24 * 60 * 60 * 1000
+
+        all_trades = []
+
+        for number, symbol in enumerate(symbols, 1):
+            try:
+                print(
+                    f"[DATA] {symbol}: downloading 15m + 1h",
+                    flush=True,
+                )
+
+                base = await fetch_history(
+                    exchange,
+                    symbol,
+                    TIMEFRAME,
+                    start_time,
+                    end_time,
+                    cache_conn,
+                    exchange_id,
+                )
+
+                higher = await fetch_history(
+                    exchange,
+                    symbol,
+                    HIGHER_TIMEFRAME,
+                    start_time,
+                    end_time,
+                    cache_conn,
+                    exchange_id,
+                )
+
+                if len(base) < 220 or len(higher) < 55:
+                    print(
+                        f"[WARN] {symbol}: insufficient history "
+                        f"({len(base)} base, {len(higher)} HTF)",
+                        flush=True,
+                    )
+                    continue
+
+                symbol_trades = []
+                index = 220
+
+                while index < len(base) - 1:
+                    current_time = base[index][0]
+
+                    higher_index = -1
+                    for j in range(len(higher)):
+                        if higher[j][0] <= current_time:
+                            higher_index = j
+                        else:
+                            break
+
+                    if higher_index < 55:
+                        index += 1
+                        continue
+
+                    signal = make_signal(
+                        base[:index + 1],
+                        higher[:higher_index + 1],
+                    )
+
+                    if signal:
+                        risk_amount = args.capital * args.risk
+
+                        trade = simulate_trade(
+                            symbol=symbol,
+                            side=signal["side"],
+                            entry=signal["entry"],
+                            sl=signal["sl"],
+                            tp=signal["tp"],
+                            candles=base,
+                            start_index=index,
+                            fee=args.fee,
+                            slippage=args.slippage,
+                            max_hold_bars=args.max_hold_bars,
+                            risk_amount=risk_amount,
+                        )
+
+                        if trade:
+                            symbol_trades.append(trade)
+
+                            exit_time = datetime.fromisoformat(
+                                trade["exit_time"]
+                            ).timestamp() * 1000
+
+                            while (
+                                index < len(base) - 1
+                                and base[index][0] <= exit_time
+                            ):
+                                index += 1
+                            continue
+
+                    index += 1
+
+                all_trades.extend(symbol_trades)
+
+                print(
+                    f"[RESULT] {symbol}: {len(symbol_trades)} trades",
+                    flush=True,
+                )
+
+            except Exception as exc:
+                print(
+                    f"[ERROR] {symbol}: {type(exc).__name__}: {exc}",
+                    flush=True,
+                )
+
+            finally:
+                if number % 10 == 0 or number == len(symbols):
+                    print(
+                        f"[PROGRESS] {number}/{len(symbols)} "
+                        f"markets completed",
+                        flush=True,
+                    )
+
+                # Respect exchange rate limits between markets.
+                await asyncio.sleep(0.5)
+
+        all_trades.sort(key=lambda t: t["entry_time"])
+
+        output = args.output
+        trades_path = f"{output}_trades.csv"
+        summary_path = f"{output}_summary.json"
+
+        write_csv(trades_path, all_trades)
+
+        summary = calculate_summary(
+            all_trades,
+            args.capital,
+        )
+
+        summary.update({
+            "markets_scanned": len(symbols),
+            "days": args.days,
+            "capital": args.capital,
+            "market_type": (
+                "Futures" if ex_cfg.get("only_swap")
+                else "Spot"
+            ),
+        })
+
+        with open(summary_path, "w", encoding="utf-8") as f:
+            json.dump(summary, f, indent=2)
+
+        print("\n========== BACKTEST SUMMARY ==========")
+        print(json.dumps(summary, indent=2))
+        print("======================================")
+
+    finally:
+        cache_conn.close()
+        await exchange.close()
 
 
 def parse_args():
-    p = argparse.ArgumentParser(description="Backtest configured scanner strategies")
-    p.add_argument("--symbols", nargs="+", help="CCXT symbols, e.g. BTC/USDT:USDT")
-    p.add_argument("--top", type=int, default=0, help="Use top N liquid swap symbols when --symbols omitted")
-    p.add_argument("--all-markets", action="store_true", help="Backtest every eligible active USDT market on the configured exchange")
-    p.add_argument("--concurrency", type=int, default=5, help="Maximum concurrent OHLCV requests (default: 5)")
-    p.add_argument("--days", type=int, default=180)
-    p.add_argument("--fee", type=float, default=0.0006, help="Taker fee per side; 0.0006 = 0.06%%")
-    p.add_argument("--slippage", type=float, default=0.0002, help="Adverse slippage per fill")
-    p.add_argument("--capital", type=float, default=1000.0)
-    p.add_argument("--risk", type=float, default=0.01, help="Fraction of current equity risked per trade")
-    p.add_argument("--max-hold-bars", type=int, default=96)
-    p.add_argument("--output", default="backtest_results")
-    p.add_argument("--cache", default="market_data_cache.sqlite", help="Incremental SQLite OHLCV cache")
-    p.add_argument("--config", default="config.yaml", help="YAML config containing strategy and market settings")
-    return p.parse_args()
+    parser = argparse.ArgumentParser(
+        description="Spot and Futures historical backtester"
+    )
 
+    parser.add_argument(
+        "--symbols",
+        nargs="+",
+        help="Explicit market symbols",
+    )
+    parser.add_argument(
+        "--top",
+        type=int,
+        default=0,
+        help="Top N markets by quote volume",
+    )
+    parser.add_argument(
+        "--all-markets",
+        action="store_true",
+    )
+    parser.add_argument(
+        "--days",
+        type=int,
+        default=30,
+    )
+    parser.add_argument(
+        "--fee",
+        type=float,
+        default=0.001,
+    )
+    parser.add_argument(
+        "--slippage",
+        type=float,
+        default=0.0005,
+    )
+    parser.add_argument(
+        "--capital",
+        type=float,
+        default=20,
+    )
+    parser.add_argument(
+        "--risk",
+        type=float,
+        default=0.01,
+    )
+    parser.add_argument(
+        "--max-hold-bars",
+        type=int,
+        default=96,
+    )
+    parser.add_argument(
+        "--output",
+        default="backtest",
+    )
+    parser.add_argument(
+        "--cache",
+        default=CACHE_DEFAULT,
+    )
+    parser.add_argument(
+        "--config",
+        default="config_spot.yaml",
+    )
+    parser.add_argument(
+        "--concurrency",
+        type=int,
+        default=1,
+        help="Compatibility option; requests are intentionally sequential",
+    )
 
-async def run():
-    args = parse_args()
-    if args.days < 1 or args.capital <= 0 or not 0 < args.risk <= 0.05:
-        raise SystemExit("Use days>=1, capital>0 and risk between 0 and 0.05")
-    if args.max_hold_bars < 1 or args.top < 0 or args.concurrency < 1 or args.concurrency > 10:
-        raise SystemExit("Use max-hold-bars>=1, top>=0 and concurrency between 1 and 10")
-    if not 0 <= args.fee < 0.1 or not 0 <= args.slippage < 0.1:
-        raise SystemExit("Fee and slippage must be fractions between 0 and 0.1")
-    with open(args.config, encoding="utf-8") as f:
-        cfg = yaml.safe_load(f) or {}
-    ex_cfg, scfg = cfg.get("exchange", {}), cfg.get("scanner", {})
-    exchange_id = ex_cfg.get("id", "kucoinfutures")
-    if not hasattr(ccxt, exchange_id):
-        raise SystemExit(f"Unknown CCXT exchange: {exchange_id}")
-    options = {"defaultType": "swap"} if ex_cfg.get("only_swap", True) else {}
-    exchange = getattr(ccxt, exchange_id)({"enableRateLimit": True, "options": options})
-    timeframe, htf = scfg.get("timeframe", "15m"), scfg.get("htf_timeframe", "1h")
-    base_ms, htf_ms = tf_ms(timeframe), tf_ms(htf) if htf else None
-    until = exchange.milliseconds()
-    since = until - args.days * DAY_MS
-    strategy_entries = [(e["name"], get_strategy(e["name"]), e.get("params", {}))
-                        for e in scfg.get("strategies", []) if e.get("name")]
-    if not strategy_entries:
-        raise SystemExit("No strategies configured in config.yaml")
-    trades = []
-    try:
-        await exchange.load_markets()
-        symbols = args.symbols or []
-        if not symbols and (args.all_markets or args.top > 0):
-            tickers = await exchange.fetch_tickers()
-            ranked = []
-            for sym, market in exchange.markets.items():
-                if market.get("active") is False or market.get("quote") != ex_cfg.get("quote", "USDT"):
-                    continue
-                if ex_cfg.get("only_swap", True):
-                    if not (market.get("swap") or market.get("linear")):
-                        continue
-                    settle = market.get("settle")
-                    if settle and settle != ex_cfg.get("quote", "USDT"):
-                        continue
-                ticker = tickers.get(sym) or {}
-                qv = ticker.get("quoteVolume") or ticker.get("turnover") or 0
-                try: qv = float(qv)
-                except (TypeError, ValueError): qv = 0
-                if args.all_markets or qv >= float(ex_cfg.get("min_quote_volume_24h", 0)):
-                    ranked.append((sym, qv))
-            ranked.sort(key=lambda x: x[1], reverse=True)
-            symbols = [x[0] for x in (ranked if args.all_markets else ranked[:args.top])]
-        if not symbols:
-            raise SystemExit("Provide --symbols, --all-markets, or set --top to a positive number")
+    args = parser.parse_args()
 
-        semaphore = asyncio.Semaphore(args.concurrency)
-        completed = 0
-        total_symbols = len(symbols)
+    if args.days < 1:
+        parser.error("--days must be positive")
 
-        async def process_symbol(symbol: str) -> list[dict]:
-            nonlocal completed
-            try:
-                print(f"[DATA] {symbol}: downloading {timeframe}" + (f" + {htf}" if htf else ""), flush=True)
-                base_task = fetch_history(
-                    exchange, symbol, timeframe, since - 250 * base_ms, until,
-                    cache_path=args.cache, semaphore=semaphore,
-                )
-                higher_task = fetch_history(
-                    exchange, symbol, htf, since - 250 * htf_ms, until,
-                    cache_path=args.cache, semaphore=semaphore,
-                ) if htf and htf_ms else None
-                if higher_task is not None:
-                    base, higher = await asyncio.gather(base_task, higher_task)
-                else:
-                    base, higher = await base_task, []
+    if args.top < 0:
+        parser.error("--top cannot be negative")
 
-                # Keep only fully closed candles. Last row may still be forming.
-                base = [r for r in base if r[0] + base_ms <= until]
-                higher = [r for r in higher if r[0] + htf_ms <= until] if htf_ms else []
-                if len(base) < 220 or (htf and len(higher) < 55):
-                    print(f"[WARN] {symbol}: insufficient history ({len(base)} base, {len(higher)} HTF)", flush=True)
-                    return []
+    if args.capital <= 0:
+        parser.error("--capital must be positive")
 
-                symbol_trades = []
-                for name, fn, params in strategy_entries:
-                    candidates = []
-                    busy_until_index = -1
-                    start_idx = max(220, next((i for i, r in enumerate(base) if r[0] >= since), 220))
-                    for i in range(start_idx, len(base) - args.max_hold_bars):
-                        if i <= busy_until_index:
-                            continue
-                        signal_ts = base[i][0] + base_ms
-                        # The strategy intentionally drops its last row (live forming candle).
-                        base_window = base[:i + 1] + [base[i]]
-                        h_window = None
-                        if htf_ms:
-                            h_closed = [r for r in higher if r[0] + htf_ms <= signal_ts]
-                            if not h_closed:
-                                continue
-                            h_window = h_closed + [h_closed[-1]]
-                        sig = fn(symbol, base_window, timeframe, h_window, htf, params)
-                        if not sig:
-                            continue
-                        trade = make_trade(symbol, name, sig["side"], base[i], base[i + 1], sig,
-                                           base_ms, args.fee, args.slippage, args.max_hold_bars,
-                                           base, i + 1)
-                        trade["market_type"] = ex_cfg.get("market_type", "FUTURES" if ex_cfg.get("only_swap", True) else "SPOT")
-                        trade.update(historical_regime(base, i, sig))
-                        if trade["market_type"] == "SPOT" and trade["side"] == "SHORT":
-                            continue
-                        candidates.append(trade)
-                        exit_ts = datetime.fromisoformat(trade["exit_time"]).timestamp() * 1000
-                        busy_until_index = next((j for j in range(i + 1, len(base)) if base[j][0] >= exit_ts), len(base) - 1)
-                    symbol_trades.extend(candidates)
-                return symbol_trades
-            except Exception as exc:
-                print(f"[ERROR] {symbol}: {type(exc).__name__}: {exc}", flush=True)
-                return []
-            finally:
-                completed += 1
-                if completed % 25 == 0 or completed == total_symbols:
-                    print(f"[PROGRESS] {completed}/{total_symbols} markets completed", flush=True)
+    if not 0 < args.risk <= 0.1:
+        parser.error("--risk must be between 0 and 0.1")
 
-        batches = await asyncio.gather(*(process_symbol(symbol) for symbol in symbols))
-        for batch in batches:
-            trades.extend(batch)
-    finally:
-        await exchange.close()
+    if not 1 <= args.concurrency <= 5:
+        parser.error("--concurrency must be between 1 and 5")
 
-    trades.sort(key=lambda t: (t["entry_time"], t["symbol"], t["strategy"]))
-    summary = summarize(trades, args.capital, args.risk)
-    summary["tested_days"] = args.days
-    summary["symbols_requested"] = args.symbols if args.symbols else (f"all active {ex_cfg.get('market_type', 'FUTURES')} USDT markets" if args.all_markets else f"top {args.top} liquid markets")
-    summary["market_type"] = ex_cfg.get("market_type", "FUTURES" if ex_cfg.get("only_swap", True) else "SPOT")
-    summary["symbols_scanned"] = len(symbols) if "symbols" in locals() else 0
-    summary["request_concurrency"] = args.concurrency
-    summary["timeframe"] = timeframe
-    summary["higher_timeframe"] = htf
-    summary["fee_per_side"] = args.fee
-    summary["slippage_per_fill"] = args.slippage
-    summary["risk_per_trade"] = args.risk
-    os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
-    csv_path, json_path = args.output + "_trades.csv", args.output + "_summary.json"
-    with open(csv_path, "w", newline="", encoding="utf-8-sig") as f:
-        if trades:
-            writer = csv.DictWriter(f, fieldnames=list(trades[0].keys()))
-            writer.writeheader(); writer.writerows(trades)
-        else:
-            f.write("symbol,strategy,side,entry_time,exit_time,outcome,pnl_quote\n")
-    with open(json_path, "w", encoding="utf-8") as f:
-        json.dump(summary, f, ensure_ascii=False, indent=2)
-    if not trades:
-        print("No trades generated. Reports were written; expand history/symbols or review strategy filters.")
-    print("\n========== BACKTEST SUMMARY ==========")
-    for key in ("trades", "wins", "losses", "time_exits", "win_rate_pct", "starting_capital",
-                "ending_equity", "net_profit", "net_return_pct", "max_drawdown_pct", "profit_factor",
-                "average_r", "long_trades", "short_trades", "long_win_rate_pct", "short_win_rate_pct"):
-        if key in summary:
-            val = summary[key]
-            print(f"{key}: {val:.2f}" if isinstance(val, float) else f"{key}: {val}")
-    print(f"Saved: {csv_path} and {json_path}")
+    if args.fee < 0 or args.slippage < 0:
+        parser.error("Fee and slippage cannot be negative")
+
+    if args.max_hold_bars < 1:
+        parser.error("--max-hold-bars must be positive")
+
+    return args
 
 
 if __name__ == "__main__":
-    asyncio.run(run())
+    arguments = parse_args()
+    asyncio.run(run_backtest(arguments))
