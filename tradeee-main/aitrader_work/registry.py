@@ -4,7 +4,9 @@ import os
 from typing import Any, Callable, Dict, List, Optional
 import requests
 
-
+# ==========================================
+# 1. REGISTRY DEFINITIONS
+# ==========================================
 StrategyFunc = Callable[
     [str, List[list], str, Optional[List[list]], str, Dict[str, Any]],
     Optional[Dict[str, Any]],
@@ -14,13 +16,11 @@ AlertSenderFunc = Callable[[List[Dict[str, Any]], Dict[str, Any]], None]
 STRATEGY_REGISTRY: Dict[str, StrategyFunc] = {}
 ALERT_REGISTRY: Dict[str, AlertSenderFunc] = {}
 
-
 def register_strategy(name: str) -> Callable[[StrategyFunc], StrategyFunc]:
     def decorator(func: StrategyFunc) -> StrategyFunc:
         STRATEGY_REGISTRY[name] = func
         return func
     return decorator
-
 
 def register_alert(name: str) -> Callable[[AlertSenderFunc], AlertSenderFunc]:
     def decorator(func: AlertSenderFunc) -> AlertSenderFunc:
@@ -28,19 +28,19 @@ def register_alert(name: str) -> Callable[[AlertSenderFunc], AlertSenderFunc]:
         return func
     return decorator
 
-
 def get_strategy(name: str) -> StrategyFunc:
     if name not in STRATEGY_REGISTRY:
         raise KeyError(f"Unknown strategy: {name}")
     return STRATEGY_REGISTRY[name]
-
 
 def get_alert(name: str) -> AlertSenderFunc:
     if name not in ALERT_REGISTRY:
         raise KeyError(f"Unknown alert sender: {name}")
     return ALERT_REGISTRY[name]
 
-
+# ==========================================
+# 2. HELPER FUNCTIONS
+# ==========================================
 def resolve_telegram_credentials(cfg: Optional[Dict[str, Any]] = None,
                                   bot_token_env: str = "TELEGRAM_BOT_TOKEN",
                                   chat_id_env: str = "TELEGRAM_CHAT_ID") -> tuple:
@@ -48,7 +48,6 @@ def resolve_telegram_credentials(cfg: Optional[Dict[str, Any]] = None,
     token_env = cfg.get("bot_token_env", bot_token_env)
     chat_env = cfg.get("chat_id_env", chat_id_env)
     return os.getenv(token_env, "").strip(), os.getenv(chat_env, "").strip()
-
 
 def send_telegram_text(text: str, bot_token_env: str = "TELEGRAM_BOT_TOKEN",
                        chat_id_env: str = "TELEGRAM_CHAT_ID",
@@ -65,7 +64,6 @@ def send_telegram_text(text: str, bot_token_env: str = "TELEGRAM_BOT_TOKEN",
         }, timeout=15)
         resp.raise_for_status()
 
-
 def compute_ema(values: List[float], period: int) -> List[float]:
     if len(values) < period or period <= 0:
         return []
@@ -75,7 +73,6 @@ def compute_ema(values: List[float], period: int) -> List[float]:
     for price in values[period:]:
         emas.append((price - emas[-1]) * alpha + emas[-1])
     return emas
-
 
 def compute_rsi(closes: List[float], period: int = 14) -> Optional[float]:
     if len(closes) <= period:
@@ -95,7 +92,6 @@ def compute_rsi(closes: List[float], period: int = 14) -> Optional[float]:
     rs = avg_gain / avg_loss
     return 100.0 - (100.0 / (1.0 + rs))
 
-
 def compute_atr(ohlcv: List[list], period: int = 14) -> Optional[float]:
     if len(ohlcv) <= period:
         return None
@@ -109,7 +105,6 @@ def compute_atr(ohlcv: List[list], period: int = 14) -> Optional[float]:
         atr = (atr * (period - 1) + tr) / float(period)
     return atr
 
-
 def format_price(value: float) -> str:
     if value <= 0 or not math.isfinite(value):
         return "0"
@@ -118,7 +113,6 @@ def format_price(value: float) -> str:
     if value >= 1:
         return f"{value:.4f}"
     return f"{value:.6f}"
-
 
 def format_signal_message(signal: Dict[str, Any]) -> str:
     symbol = signal.get("symbol", "UNKNOWN")
@@ -159,7 +153,6 @@ def format_signal_message(signal: Dict[str, Any]) -> str:
         lines.append(f"Reason: {html.escape(str(signal['reason']))}")
     return "\n".join(lines)
 
-
 def _htf_bias(htf_ohlcv: Optional[List[list]], htf_ema_period: int) -> Optional[str]:
     if not htf_ohlcv or len(htf_ohlcv) < htf_ema_period + 2:
         return "NEUTRAL"
@@ -174,7 +167,6 @@ def _htf_bias(htf_ohlcv: Optional[List[list]], htf_ema_period: int) -> Optional[
     if last_close < last_ema:
         return "SHORT"
     return "NEUTRAL"
-
 
 def _compute_adx(ohlcv: List[list], period: int = 14) -> Optional[float]:
     if period <= 1 or len(ohlcv) < period * 2 + 2:
@@ -207,7 +199,9 @@ def _compute_adx(ohlcv: List[list], period: int = 14) -> Optional[float]:
         adx = (adx * (period - 1) + dx) / period
     return adx
 
-
+# ==========================================
+# 3. STRATEGIES
+# ==========================================
 @register_strategy("ai_market_analyst_v1")
 def ai_market_analyst_v1(symbol: str, ohlcv: List[list], timeframe: str,
                           htf_ohlcv: Optional[List[list]], htf_timeframe: str,
@@ -344,12 +338,10 @@ def ai_market_analyst_v1(symbol: str, ohlcv: List[list], timeframe: str,
         return None
     return max(candidates, key=lambda item: item["confidence_score"])
 
-
 @register_strategy("macro_trend_rider")
 def macro_trend_rider(symbol: str, ohlcv: List[list], timeframe: str,
                       htf_ohlcv: Optional[List[list]], htf_timeframe: str,
                       params: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """Strategy designed for 4H/Daily timeframes to catch large trend moves."""
     fast_n = int(params.get("fast_ema", 21))
     slow_n = int(params.get("slow_ema", 55))
     trend_n = int(params.get("trend_ema", 200))
@@ -360,13 +352,13 @@ def macro_trend_rider(symbol: str, ohlcv: List[list], timeframe: str,
     swing_n = int(params.get("swing_lookback", 30))
     market_type = str(params.get("market_type", "SPOT")).upper()
     
-    min_score = float(params.get("min_score", 80))
-    limited_min_score = float(params.get("limited_min_score", 70))
+    min_score = float(params.get("min_score", 65))
+    limited_min_score = float(params.get("limited_min_score", 65))
     min_atr_pct = float(params.get("min_atr_pct", 0.5))
     max_atr_pct = float(params.get("max_atr_pct", 8.0))
-    min_vol_ratio = float(params.get("min_vol_ratio", 1.2))
+    min_vol_ratio = float(params.get("min_vol_ratio", 1.0))
     max_vol_ratio = float(params.get("max_vol_ratio", 10.0))
-    min_adx = float(params.get("min_adx", 25.0))
+    min_adx = float(params.get("min_adx", 18.0))
     sl_atr = float(params.get("sl_atr_mult", 2.5))
     target_rr = float(params.get("target_rr", 3.5))
 
@@ -422,7 +414,6 @@ def macro_trend_rider(symbol: str, ohlcv: List[list], timeframe: str,
     
     candle_range = max(highs[-1] - lows[-1], 1e-12)
     close_location = (price - lows[-1]) / candle_range
-    body_ratio = abs(price - opens[-1]) / candle_range
     
     if candle_range > atr * float(params.get("max_candle_atr", 3.0)):
         return None
@@ -431,8 +422,6 @@ def macro_trend_rider(symbol: str, ohlcv: List[list], timeframe: str,
     recent_low = min(lows[-swing_n - 1:-1])
     long_break = price > recent_high
     short_break = price < recent_low
-    long_reclaim = price > curr_fast and closes[-2] <= prev_fast and price > curr_slow
-    short_reclaim = price < curr_fast and closes[-2] >= prev_fast and price < curr_slow
 
     candidates = []
     for side in ("LONG", "SHORT"):
@@ -440,17 +429,13 @@ def macro_trend_rider(symbol: str, ohlcv: List[list], timeframe: str,
             continue
             
         is_long = side == "LONG"
-        
-        aligned = (
-            (curr_fast > curr_slow > curr_trend and curr_fast >= prev_fast)
-            if is_long else
-            (curr_fast < curr_slow < curr_trend and curr_fast <= prev_fast)
-        )
+        # 🔥 نرم‌تر کردن شرط آرایش EMA
+        aligned = (curr_fast > curr_slow and curr_fast >= prev_fast) if is_long else (curr_fast < curr_slow and curr_fast <= prev_fast)
         
         macro = (price > curr_trend and trend_up) if is_long else (price < curr_trend and trend_down)
-        structure = (long_break or long_reclaim) if is_long else (short_break or short_reclaim)
-        close_confirm = close_location >= 0.65 if is_long else close_location <= 0.35
-        momentum = (55 <= rsi <= 75) if is_long else (25 <= rsi <= 45)
+        structure = long_break if is_long else short_break
+        close_confirm = close_location >= 0.50 if is_long else close_location <= 0.50
+        momentum = (50 <= rsi <= 75) if is_long else (25 <= rsi <= 50)
         
         parts = {
             "htf_trend": 15 if htf_bias == side else 0,
@@ -460,7 +445,7 @@ def macro_trend_rider(symbol: str, ohlcv: List[list], timeframe: str,
             "candle_close_confirmation": 10 if close_confirm else 0,
             "momentum_rsi": 10 if momentum else 0,
             "volume_expansion": 10 if vol_ratio >= 1.5 else 5,
-            "adx_strength": 5 if adx >= 30 else 0,
+            "adx_strength": 5 if adx >= 25 else 0,
         }
         score = float(sum(parts.values()))
         
@@ -498,12 +483,10 @@ def macro_trend_rider(symbol: str, ohlcv: List[list], timeframe: str,
         return None
     return max(candidates, key=lambda item: item["confidence_score"])
 
-
 @register_strategy("daily_pullback")
 def daily_pullback(symbol: str, ohlcv: List[list], timeframe: str,
                    htf_ohlcv: Optional[List[list]], htf_timeframe: str,
                    params: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """Buy the dip strategy for Daily timeframe in a strong bull market."""
     fast_n = int(params.get("fast_ema", 21))
     slow_n = int(params.get("slow_ema", 50))
     trend_n = int(params.get("trend_ema", 200))
@@ -532,23 +515,18 @@ def daily_pullback(symbol: str, ohlcv: List[list], timeframe: str,
     if not fast or not slow or len(trend) < 2 or rsi is None or not atr or atr <= 0:
         return None
 
-    # فیلتر روند صعودی بزرگ
-    if not (price > trend[-1] and fast[-1] > slow[-1] > trend[-1]):
+    # 🔥 نرم‌تر کردن فیلتر روند
+    if not (price > trend[-1] and fast[-1] > slow[-1]):
         return None
 
-    # فیلتر اصلاح (RSI باید بین 35 تا 50 باشه که یعنی سکه خسته شده)
-    if not (35 <= rsi <= 50):
+    # 🔥 نرم‌تر کردن RSI (اجازه اصلاح‌های سطحی تر)
+    if not (30 <= rsi <= 55):
         return None
         
-    # فیلتر برخورد به حمایت (قیمت باید به EMA50 نزدیک باشه)
-    if price > (slow[-1] * 1.03): # حداکثر 3% بالاتر از EMA50
-        return None
-        
-    # کندل تاییدیه صعودی (کندل سبز)
-    if closes[-1] <= bars[-1][1]: # open price
+    # 🔥 نرم‌تر کردن برخورد به حمایت
+    if price > (slow[-1] * 1.05): 
         return None
 
-    # تعریف حد ضرر و هدف
     sl_atr = float(params.get("sl_atr_mult", 2.0))
     target_rr = float(params.get("target_rr", 3.0))
     
@@ -564,19 +542,20 @@ def daily_pullback(symbol: str, ohlcv: List[list], timeframe: str,
         "htf_timeframe": htf_timeframe, "price": price,
         "stop_loss": stop, "take_profit": target, "rr": target_rr,
         "rsi": rsi, "vol_ratio": volumes[-1] / (sum(volumes[-vol_n-1:-1]) / vol_n) if sum(volumes[-vol_n-1:-1]) > 0 else 1.0,
-        "timestamp": bars[-1][0], "confidence_score": 85, "max_score": 100,
+        "timestamp": bars[-1][0], "confidence_score": 80, "max_score": 100,
         "quality": "HIGH", "suggested_risk_multiplier": 1.0,
         "score_breakdown": {"pullback_setup": 100},
         "reason": f"Daily Pullback: Trend Up + RSI {rsi:.1f} + Touch EMA50",
     }
 
-
+# ==========================================
+# 4. ALERTS
+# ==========================================
 @register_alert("console")
 def console_alert(signals: List[Dict[str, Any]], cfg: Dict[str, Any]) -> None:
     for sig in signals:
         print(format_signal_message(sig))
         print("-" * 32)
-
 
 def _telegram_post(url: str, payload: Dict[str, Any]) -> None:
     response = requests.post(url, json=payload, timeout=15)
@@ -587,7 +566,6 @@ def _telegram_post(url: str, payload: Dict[str, Any]) -> None:
         raise RuntimeError("Telegram returned a non-JSON response") from exc
     if not isinstance(data, dict) or data.get("ok") is not True:
         raise RuntimeError(f"Telegram rejected the message: {data}")
-
 
 @register_alert("telegram")
 def telegram_alert(signals: List[Dict[str, Any]], cfg: Dict[str, Any]) -> None:
