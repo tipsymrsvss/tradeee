@@ -36,6 +36,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          
       - name: Restore incremental market-data cache
         id: cache-restore
         uses: actions/cache/restore@v4
@@ -44,12 +45,14 @@ jobs:
           key: market-data-${{ runner.os }}-${{ github.run_id }}
           restore-keys: |
             market-data-${{ runner.os }}-
+            
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: tradeee-main/aitrader_work/requirements.txt
+          
       - name: Install dependencies
         id: install
         run: |
@@ -122,6 +125,38 @@ jobs:
           else:
               print("Both market-type reports verified.")
           PY
+          
+      - name: Analyze results and update learning memory
+        id: learn
+        if: ${{ steps.verify.outputs.complete == 'true' && steps.spot.outcome == 'success' && steps.futures.outcome == 'success' }}
+        run: |
+          python learn_from_backtest.py --trades hourly_spot_trades.csv hourly_futures_trades.csv
+          
+      - name: Record incomplete run without learning from it
+        if: ${{ steps.verify.outputs.complete != 'true' }}
+        run: |
+          printf '# گزارش اجرای ناقص\n\nحداقل یکی از بک‌تست‌های اسپات یا فیوچرز کامل نشده است. حافظه یادگیری به‌روزرسانی نشد.\n' > hourly_learning_report.md
+          
+      - name: Persist learning memory
+        if: ${{ always() && steps.verify.outputs.complete == 'true' && steps.learn.outcome == 'success' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add learning_memory.json hourly_learning_report.md
+          if git diff --cached --quiet; then
+            echo "No learning-memory changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: update hourly backtest learning memory [skip ci]"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin "${GITHUB_REF_NAME}" \
+               && git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              echo "Learning memory pushed on attempt $i"
+              break
+            fi
+            echo "Push failed (attempt $i), retrying in $((i*3))s..."
+            sleep $((i*3))
+          done
 
       - name: Send Hourly Review Status to Telegram
         if: always()
@@ -132,7 +167,7 @@ jobs:
           VERIFY_COMPLETE: ${{ steps.verify.outputs.complete }}
         run: |
           python - <<'PY'
-          import os, requests, html
+          import os, json, requests, html
           
           token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
           chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
@@ -164,7 +199,35 @@ jobs:
               else:
                   msg += "Check GitHub Actions logs for details."
           else:
-              msg += "✅ Learning memory updated successfully."
+              msg += "✅ Learning memory updated successfully.\n\n"
+              
+              # بخش خواندن نتایج و ساخت پیام
+              def format_results(title, filepath):
+                  if not os.path.exists(filepath):
+                      return ""
+                  try:
+                      with open(filepath, "r", encoding="utf-8") as f:
+                          d = json.load(f)
+                      trades = d.get("trades", 0)
+                      win_rate = d.get("win_rate_pct", 0.0)
+                      net_prof = d.get("net_profit", 0.0)
+                      net_ret = d.get("net_return_pct", 0.0)
+                      max_dd = d.get("max_drawdown_pct", 0.0)
+                      pf = d.get("profit_factor", 0.0)
+                      
+                      text = f"📊 <b>{title}</b>\n"
+                      text += f"• Trades: <code>{trades}</code>\n"
+                      text += f"• Win Rate: <code>{win_rate:.1f}%</code>\n"
+                      text += f"• Net Profit: <code>{net_prof:.2f} USDT</code>\n"
+                      text += f"• Return: <b>{net_ret:.2f}%</b>\n"
+                      text += f"• Max DD: <code>{max_dd:.2f}%</code>\n"
+                      text += f"• Profit Factor: <code>{pf}</code>\n\n"
+                      return text
+                  except Exception as e:
+                      return f"📊 <b>{title}</b>\nError: {html.escape(str(e))}\n\n"
+                      
+              msg += format_results("SPOT RESULTS", "hourly_spot_summary.json")
+              msg += format_results("FUTURES RESULTS", "hourly_futures_summary.json")
               
           url = f"https://api.telegram.org/bot{token}/sendMessage"
           resp = requests.post(url, json={"chat_id": chat_id, "text": msg, "parse_mode": "HTML"})
@@ -184,3 +247,22 @@ jobs:
             echo "One or more backtests failed; learning was not updated from incomplete data."
             exit 1
           fi
+          
+      - name: Upload hourly reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hourly-self-review-${{ inputs.days || '30' }}d
+          path: |
+            tradeee-main/aitrader_work/hourly_spot_trades.csv
+            tradeee-main/aitrader_work/hourly_spot_summary.json
+            tradeee-main/aitrader_work/hourly_futures_trades.csv
+            tradeee-main/aitrader_work/hourly_futures_summary.json
+            tradeee-main/aitrader_work/hourly_learning_report.md
+            tradeee-main/aitrader_work/learning_memory.json
+            tradeee-main/aitrader_work/market_data_cache.sqlite
+            tradeee-main/aitrader_work/spot_backtest.log
+            tradeee-main/aitrader_work/futures_backtest.log
+            tradeee-main/aitrader_work/verify_error.log
+          if-no-files-found: warn
+          retention-days: 60
