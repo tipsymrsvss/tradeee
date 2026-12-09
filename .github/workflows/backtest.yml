@@ -3,14 +3,18 @@ name: Historical Backtest
 on:
   workflow_dispatch:
     inputs:
-      market:
-        description: "Market type"
+      config_file:
+        description: "Config file (e.g. config_spot.yaml, config_futures.yaml, config_macro.yaml)"
         required: true
-        type: choice
-        options: [spot, futures]
-        default: futures
+        type: string
+        default: "config_macro.yaml"
+      output_name:
+        description: "Output file prefix (e.g. backtest_macro)"
+        required: true
+        type: string
+        default: "backtest_macro"
       symbols:
-        description: "Optional space-separated CCXT symbols"
+        description: "Optional space-separated CCXT symbols (leave empty for Top N)"
         required: false
         type: string
         default: ""
@@ -18,12 +22,12 @@ on:
         description: "Top liquid markets when symbols is empty"
         required: true
         type: number
-        default: 100
+        default: 150
       days:
-        description: "Historical period in days"
+        description: "Historical period in days (use 90+ for 4h timeframe)"
         required: true
         type: number
-        default: 30
+        default: 90
       capital:
         description: "Starting simulated capital"
         required: true
@@ -38,14 +42,14 @@ on:
         description: "Maximum concurrent positions"
         required: true
         type: number
-        default: 10
+        default: 3
       max_portfolio_risk:
         description: "Maximum combined open risk (fraction)"
         required: true
         type: string
         default: "0.05"
       fee:
-        description: "Taker fee per side (empty = spot 0.001 / futures 0.0006)"
+        description: "Taker fee per side (empty = 0.0006)"
         required: false
         type: string
         default: ""
@@ -73,7 +77,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: tradeee-main/aitrader_work/market_data_cache.sqlite
-          key: market-data-${{ runner.os }}-backtest-${{ inputs.market }}
+          key: market-data-${{ runner.os }}-backtest-${{ inputs.output_name }}
           restore-keys: |
             market-data-${{ runner.os }}-
       - name: Set up Python
@@ -87,10 +91,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+          
       - name: Run historical backtest
         id: run_bt
         env:
-          MARKET: ${{ inputs.market }}
+          CONFIG: ${{ inputs.config_file }}
+          OUTPUT: ${{ inputs.output_name }}
           SYMBOLS: ${{ inputs.symbols }}
           TOP: ${{ inputs.top }}
           DAYS: ${{ inputs.days }}
@@ -101,18 +107,8 @@ jobs:
           FEE: ${{ inputs.fee }}
           SLIPPAGE: ${{ inputs.slippage }}
         run: |
-          if [[ "$MARKET" == "spot" ]]; then
-            CONFIG="config_spot.yaml"
-            OUTPUT="backtest_spot"
-            DEFAULT_FEE="0.001"
-          else
-            CONFIG="config_futures.yaml"
-            OUTPUT="backtest_futures"
-            DEFAULT_FEE="0.0006"
-          fi
-          DEFAULT_SLIPPAGE="0.0005"
-          EFFECTIVE_FEE="${FEE:-$DEFAULT_FEE}"
-          EFFECTIVE_SLIPPAGE="${SLIPPAGE:-$DEFAULT_SLIPPAGE}"
+          EFFECTIVE_FEE="${FEE:-0.0006}"
+          EFFECTIVE_SLIPPAGE="${SLIPPAGE:-0.0005}"
           echo "Using fee=$EFFECTIVE_FEE slippage=$EFFECTIVE_SLIPPAGE"
           COMMON=(--days "$DAYS" --capital "$CAPITAL" --risk "$RISK"
             --max-open-positions "$MAX_OPEN" --max-portfolio-risk "$MAX_PORTFOLIO_RISK"
@@ -130,23 +126,23 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          MARKET: ${{ inputs.market }}
+          OUTPUT: ${{ inputs.output_name }}
         run: |
           python - <<'PY'
           import os, json, requests, html
           
           token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
           chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
-          market = os.environ.get("MARKET", "unknown")
+          output = os.environ.get("OUTPUT", "unknown")
           
           if not token or not chat_id:
               print("Telegram secrets missing. Skipping.")
               exit(0)
               
-          json_file = f"backtest_{market}_summary.json"
+          json_file = f"{output}_summary.json"
           
           if not os.path.exists(json_file):
-              msg = f"⚠️ <b>Backtest Failed ({market.upper()})</b>\nCould not find summary file. Check logs."
+              msg = f"⚠️ <b>Backtest Failed ({output.upper()})</b>\nCould not find summary file. Check logs."
           else:
               try:
                   with open(json_file, "r", encoding="utf-8") as f:
@@ -162,7 +158,7 @@ jobs:
                   days = data.get("tested_days", "?")
                   
                   msg = (
-                      f"📊 <b>Backtest Results ({market.upper()})</b>\n"
+                      f"📊 <b>Backtest Results ({output.upper()})</b>\n"
                       f"Period: <code>{days} days</code>\n\n"
                       f"Total Trades: <code>{trades}</code>\n"
                       f"Win Rate: <code>{win_rate:.1f}%</code>\n"
@@ -173,7 +169,7 @@ jobs:
                       f"Average R: <code>{avg_r:.2f}</code>"
                   )
               except Exception as e:
-                  msg = f"⚠️ <b>Backtest Error ({market.upper()})</b>\nFailed to parse JSON: {html.escape(str(e))}"
+                  msg = f"⚠️ <b>Backtest Error ({output.upper()})</b>\nFailed to parse JSON: {html.escape(str(e))}"
                   
           url = f"https://api.telegram.org/bot{token}/sendMessage"
           resp = requests.post(url, json={"chat_id": chat_id, "text": msg, "parse_mode": "HTML"})
@@ -187,11 +183,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: historical-backtest-${{ inputs.market }}-${{ inputs.days }}d-${{ inputs.symbols || inputs.top }}
+          name: backtest-${{ inputs.output_name }}-${{ inputs.days }}d
           path: |
-            tradeee-main/aitrader_work/backtest_spot_trades.csv
-            tradeee-main/aitrader_work/backtest_spot_summary.json
-            tradeee-main/aitrader_work/backtest_futures_trades.csv
-            tradeee-main/aitrader_work/backtest_futures_summary.json
+            tradeee-main/aitrader_work/${{ inputs.output_name }}_trades.csv
+            tradeee-main/aitrader_work/${{ inputs.output_name }}_summary.json
           if-no-files-found: warn
           retention-days: 30
