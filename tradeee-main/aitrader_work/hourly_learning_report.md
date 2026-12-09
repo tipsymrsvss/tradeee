@@ -1,44 +1,51 @@
 # گزارش یادگیری و خودارزیابی ربات
 
-زمان به‌روزرسانی: 2026-12-09T17:26:11.750820+00:00
-معاملات موجود در گزارش‌ها: 900 | معاملات جدید و یکتا: 900
-برد جدید: 330 | باخت جدید: 570
+زمان به‌روزرسانی: 2026-12-09T20:17:35.600574+00:00
+معاملات موجود در گزارش‌ها: 811 | معاملات جدید و یکتا: 435
+برد جدید: 147 | باخت جدید: 288
 بازارها: FUTURES, SPOT
 معاملات ردشده توسط محدودیت پرتفوی از آمار یادگیری حذف شدند.
 
 ## الگوهای تاریخی ضعیف
 
-- `context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:NORMAL|news:unknown` — 40 معامله، برد 25.0%، باخت 30، میانگین -0.359R
-- `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:NORMAL|news:unknown` — 48 معامله، برد 31.2%، باخت 33، میانگین -0.178R
-- `volatility=LOW_VOL` — 150 معامله، برد 32.0%، باخت 102، میانگین -0.162R
-- `rsi=50-60` — 205 معامله، برد 30.2%، باخت 143، میانگین -0.156R
-- `rsi=60-70` — 184 معامله، برد 32.1%، باخت 125، میانگین -0.154R
-- `context=market:SPOT|side:LONG|trend:SIDEWAYS|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown` — 49 معامله، برد 32.7%، باخت 33، میانگین -0.122R
-- `market=SPOT` — 376 معامله، برد 32.2%، باخت 255، میانگین -0.096R
-- `side=LONG` — 598 معامله، برد 32.4%، باخت 404، میانگین -0.095R
-- `context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:NORMAL|news:unknown` — 51 معامله، برد 35.3%، باخت 33، میانگین -0.080R
-- `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown` — 26 معامله، برد 30.8%، باخت 18، میانگین -0.076R
-- `trend=UPTREND` — 413 معامله، برد 33.2%، باخت 276، میانگین -0.063R
-- `trend=SIDEWAYS` — 252 معامله، برد 35.3%، باخت 163، میانگین -0.021R
+- `context=market:SPOT|side:LONG|trend:SIDEWAYS|volatility:LOW_VOL|rsi:50-60|volume:NORMAL|news:unknown` — 23 معامله، برد 17.4%، باخت 19، میانگین -0.637R
+- `context=market:SPOT|side:LONG|trend:SIDEWAYS|volatility:NORMAL_VOL|rsi:50-60|volume:HIGH|news:unknown` — 24 معامله، برد 16.7%، باخت 20، میانگین -0.524R
+- `context=market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:LOW_VOL|rsi:<30|volume:NORMAL|news:unknown` — 22 معامله، برد 27.3%، باخت 16، میانگین -0.349R
+- `context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:NORMAL|news:unknown` — 51 معامله، برد 25.5%، باخت 38، میانگین -0.324R
+- `volatility=LOW_VOL` — 231 معامله، برد 28.1%، باخت 166، میانگین -0.282R
+- `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:HIGH|news:unknown` — 57 معامله، برد 26.3%، باخت 42، میانگین -0.274R
+- `rsi=60-70` — 256 معامله، برد 29.3%، باخت 181، میانگین -0.232R
+- `rsi=50-60` — 274 معامله، برد 28.8%، باخت 195، میانگین -0.207R
+- `context=market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:NORMAL_VOL|rsi:40-50|volume:NORMAL|news:unknown` — 20 معامله، برد 30.0%، باخت 14، میانگین -0.193R
+- `market=SPOT` — 528 معامله، برد 30.5%، باخت 367، میانگین -0.173R
+- `side=LONG` — 857 معامله، برد 30.6%، باخت 595، میانگین -0.168R
+- `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:HIGH|news:unknown` — 42 معامله، برد 31.0%، باخت 29، میانگین -0.161R
+- `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown` — 28 معامله، برد 28.6%، باخت 20، میانگین -0.148R
+- `context=market:SPOT|side:LONG|trend:SIDEWAYS|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown` — 60 معامله، برد 31.7%، باخت 41، میانگین -0.144R
+- `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:NORMAL|news:unknown` — 60 معامله، برد 31.7%، باخت 41، میانگین -0.135R
+- `trend=UPTREND` — 593 معامله، برد 31.5%، باخت 406، میانگین -0.132R
+- `context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:NORMAL|news:unknown` — 79 معامله، برد 34.2%، باخت 52، میانگین -0.124R
+- `rsi=70+` — 323 معامله، برد 32.8%، باخت 217، میانگین -0.092R
+- `trend=SIDEWAYS` — 359 معامله، برد 33.4%، باخت 239، میانگین -0.092R
+- `volume=HIGH` — 398 معامله، برد 32.7%، باخت 268، میانگین -0.078R
 
 ## الگوهای تاریخی موفق
 
-- `rsi=30-40` — 92 معامله، برد 57.6%، میانگین 0.696R
-- `context=market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:NORMAL_VOL|rsi:30-40|volume:NORMAL|news:unknown` — 43 معامله، برد 55.8%، میانگین 0.679R
-- `context=market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:NORMAL_VOL|rsi:30-40|volume:HIGH|news:unknown` — 23 معامله، برد 56.5%، میانگین 0.607R
+- `context=market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:NORMAL_VOL|rsi:30-40|volume:NORMAL|news:unknown` — 64 معامله، برد 59.4%، میانگین 0.817R
+- `rsi=30-40` — 136 معامله، برد 55.1%، میانگین 0.632R
 
 ## فرضیه‌های قابل آزمایش
 
-- در شرایط `market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:NORMAL|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=40, WR=25.0%, avg=-0.359R).
-- در شرایط `market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:NORMAL|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=48, WR=31.2%, avg=-0.178R).
-- اثر `volatility=LOW_VOL` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=150).
-- اثر `rsi=50-60` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=205).
-- اثر `rsi=60-70` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=184).
-- در شرایط `market:SPOT|side:LONG|trend:SIDEWAYS|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=49, WR=32.7%, avg=-0.122R).
-- اثر `market=SPOT` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=376).
-- اثر `side=LONG` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=598).
-- در شرایط `market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:NORMAL|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=51, WR=35.3%, avg=-0.080R).
-- در شرایط `market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=26, WR=30.8%, avg=-0.076R).
+- در شرایط `market:SPOT|side:LONG|trend:SIDEWAYS|volatility:LOW_VOL|rsi:50-60|volume:NORMAL|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=23, WR=17.4%, avg=-0.637R).
+- در شرایط `market:SPOT|side:LONG|trend:SIDEWAYS|volatility:NORMAL_VOL|rsi:50-60|volume:HIGH|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=24, WR=16.7%, avg=-0.524R).
+- در شرایط `market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:LOW_VOL|rsi:<30|volume:NORMAL|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=22, WR=27.3%, avg=-0.349R).
+- در شرایط `market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:NORMAL|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=51, WR=25.5%, avg=-0.324R).
+- اثر `volatility=LOW_VOL` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=231).
+- در شرایط `market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:HIGH|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=57, WR=26.3%, avg=-0.274R).
+- اثر `rsi=60-70` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=256).
+- اثر `rsi=50-60` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=274).
+- در شرایط `market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:NORMAL_VOL|rsi:40-50|volume:NORMAL|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=20, WR=30.0%, avg=-0.193R).
+- اثر `market=SPOT` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=528).
 
 ## سیاست انتخاب نسخه
 
