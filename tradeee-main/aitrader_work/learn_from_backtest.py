@@ -13,6 +13,11 @@ from collections import defaultdict
 from datetime import datetime, timezone
 
 
+def empty_stats():
+    """Returns a zeroed dictionary for a new context bucket."""
+    return {"trades": 0, "wins": 0, "losses": 0, "breakeven": 0, "net_r": 0.0, "sum_r2": 0.0}
+
+
 def bucket(value, edges, labels):
     """Return a stable numeric bucket label (kept for simple unit tests/tools)."""
     try:
@@ -116,7 +121,6 @@ def main():
     else:
         memory = {}
 
-    # --- seen_trade_ids: keep as {hash: entry_ts_ms} so trimming is FIFO by time ---
     seen_raw = memory.get("seen_trade_ids", [])
     if isinstance(seen_raw, list):
         seen = {h: 0 for h in seen_raw}
@@ -141,11 +145,11 @@ def main():
         seen = dict(items[-250000:])
 
     persistent = memory.setdefault("patterns", {})
-    current = defaultdict(lambda: {"trades": 0, "wins": 0, "losses": 0, "breakeven": 0, "net_r": 0.0, "sum_r2": 0.0})
+    current = defaultdict(empty_stats)
     for trade in new:
         update_stats(current, trade)
     for key, val in current.items():
-        old = persistent.setdefault(key, {"trades": 0, "wins": 0, "losses": 0, "breakeven": 0, "net_r": 0.0, "sum_r2": 0.0})
+        old = persistent.setdefault(key, empty_stats())
         for field in ("trades", "wins", "losses", "breakeven"):
             old[field] = int(old.get(field, 0)) + int(val[field])
         for field in ("net_r", "sum_r2"):
