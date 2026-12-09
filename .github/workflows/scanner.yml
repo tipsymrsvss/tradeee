@@ -1,4 +1,4 @@
-name: Crypto Market Scanner
+
 name: Crypto Market Scanner
 
 on:
@@ -26,8 +26,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -39,16 +37,16 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          python -m pip install -r requirements.txt
 
-      - name: Scan all active spot markets
+      - name: Scan Spot markets
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PYTHONUNBUFFERED: "1"
         run: python scanner.py --config config_spot.yaml
 
-      - name: Scan all active futures markets
+      - name: Scan Futures markets
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -61,12 +59,21 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ai-crypto-trader-learning-v4/aitrader_work/seen_signals_spot.json
-          git add ai-crypto-trader-learning-v4/aitrader_work/seen_signals_futures.json
+
+          SPOT="ai-crypto-trader-learning-v4/aitrader_work/seen_signals_spot.json"
+          FUTURES="ai-crypto-trader-learning-v4/aitrader_work/seen_signals_futures.json"
+
+          if [ -f "$SPOT" ]; then
+            git add "$SPOT"
+          fi
+
+          if [ -f "$FUTURES" ]; then
+            git add "$FUTURES"
+          fi
+
           if git diff --cached --quiet; then
             echo "No signal-state changes to commit."
           else
             git commit -m "chore: update scanner signal state [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
-```
