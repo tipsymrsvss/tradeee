@@ -2,8 +2,8 @@ exchange:
   id: kucoinfutures
   quote: USDT
   only_swap: true
-  min_quote_volume_24h: 10000000  # فقط کوین‌های نقدشونده بازار
-  max_symbols: 100
+  min_quote_volume_24h: 10000000
+  max_symbols: 150
   blacklist: []
   concurrency: 5
   delay_sec: 0.2
@@ -18,7 +18,7 @@ scanner:
   htf_limit: 100
   state_file: seen_signals_daily.json
   send_heartbeat: true
-  cooldown_bars: 7     # کول‌داون 7 روزه (هر هفته یکبار برای هر کوین)
+  cooldown_bars: 3     # 🔥 از ۷ به ۳ کاهش یافت (اجازه سیگنال بیشتر)
   max_high_signals_per_run: 5
   max_limited_signals_per_run: 0
   log_errors_to_telegram: true
@@ -36,13 +36,13 @@ scanner:
         vol_period: 20
         swing_lookback: 30    
         market_type: FUTURES
-        min_score: 80
-        limited_min_score: 80
+        min_score: 75              # 🔥 از ۸۰ به ۷۵ کاهش یافت
+        limited_min_score: 75
         min_atr_pct: 1.0      
         max_atr_pct: 10.0
         min_vol_ratio: 1.2
         max_vol_ratio: 5.0
-        min_adx: 25
+        min_adx: 22                # 🔥 از ۲۵ به ۲۲ کاهش یافت
         adx_period: 14
         max_candle_atr: 3.0
         sl_atr_mult: 3.0      
@@ -74,7 +74,7 @@ news:
   enabled: true
   block_severe_negative: true
   score_weight: 1.0
-  high_score: 80
-  limited_score: 80
+  high_score: 75
+  limited_score: 75
   limited_risk_multiplier: 0.25
   negative_news_risk_multiplier: 0.5
