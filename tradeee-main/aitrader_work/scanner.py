@@ -2,10 +2,8 @@ import asyncio
 import json
 import math
 import os
-import re
 import time
-from typing import Any, Dict, List, Optional, Set
-
+from typing import Any, Dict, List, Optional, Set, Tuple
 import ccxt.async_support as ccxt_async
 import yaml
 
@@ -13,1020 +11,374 @@ from registry import get_alert, get_strategy, send_telegram_text
 from news_analysis import fetch_news, assess_symbol, apply_news_overlay
 
 
+_TF_MS = {"m": 60_000, "h": 3_600_000, "d": 86_400_000, "w": 604_800_000}
+_MAX_LAST_FIRE = 20_000
+_MAX_SEEN = 20_000
+
+
+def _tf_ms(tf: str) -> int:
+    try:
+        return int(tf[:-1]) * _TF_MS[tf[-1]]
+    except (ValueError, KeyError, IndexError):
+        return 900_000
+
+
 def load_config(path: str = "config.yaml") -> Dict[str, Any]:
     with open(path, "r", encoding="utf-8") as f:
-        cfg = yaml.safe_load(f) or {}
-
-    if not isinstance(cfg, dict):
-        raise ValueError("Configuration root must be a YAML mapping")
-
-    return cfg
+        return yaml.safe_load(f) or {}
 
 
-def load_seen_signals(path: str) -> Set[str]:
+def load_seen_signals(path: str) -> Tuple[Set[str], Dict[str, int]]:
     if not path or not os.path.exists(path):
-        return set()
-
+        return set(), {}
     try:
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
-
         if isinstance(data, list):
-            return {str(item) for item in data if item}
-
-        print(f"[WARN] Invalid state format in {path}")
-
+            return {str(item) for item in data}, {}
+        if isinstance(data, dict):
+            seen = {str(x) for x in data.get("seen", []) or []}
+            last_fire: Dict[str, int] = {}
+            for k, v in (data.get("last_fire") or {}).items():
+                try:
+                    last_fire[str(k)] = int(v)
+                except (TypeError, ValueError):
+                    continue
+            return seen, last_fire
     except Exception as exc:
         print(f"[WARN] Failed loading state file {path}: {exc}")
-
-    return set()
-
-
-def _state_timestamp(key: str) -> int:
-    """
-    Extract candle timestamp from a deduplication key.
-    Supports the existing symbol:timeframe:strategy:timestamp:side format.
-    """
-    parts = str(key).rsplit(":", 2)
-
-    if len(parts) >= 3:
-        try:
-            return int(parts[-2])
-        except (TypeError, ValueError):
-            pass
-
-    match = re.search(r"(\d{10,})", str(key))
-    return int(match.group(1)) if match else 0
+    return set(), {}
 
 
-def save_seen_signals(
-    path: str,
-    seen: Set[str],
-    max_items: int = 8000,
-) -> None:
+def save_seen_signals(path: str, seen: Set[str], last_fire: Dict[str, int]) -> None:
     if not path:
         return
-
-    try:
-        max_items = max(1, int(max_items))
-    except (TypeError, ValueError, OverflowError):
-        max_items = 8000
-
     parent = os.path.dirname(path)
-
     if parent:
         os.makedirs(parent, exist_ok=True)
-
-    # Keep the newest candle timestamps, not lexicographically newest keys.
-    trimmed = sorted(
-        {str(item) for item in seen},
-        key=lambda item: (_state_timestamp(item), item),
-    )[-max_items:]
-
+    trimmed_seen = sorted(seen)[-_MAX_SEEN:]
+    if len(last_fire) > _MAX_LAST_FIRE:
+        items = sorted(last_fire.items(), key=lambda x: x[1])[-_MAX_LAST_FIRE:]
+        last_fire = dict(items)
+    payload = {"seen": trimmed_seen, "last_fire": dict(last_fire)}
     tmp_path = f"{path}.tmp"
-
-    try:
-        with open(tmp_path, "w", encoding="utf-8") as f:
-            json.dump(trimmed, f, ensure_ascii=False, indent=2)
-            f.flush()
-            os.fsync(f.fileno())
-
-        os.replace(tmp_path, path)
-
-    finally:
-        if os.path.exists(tmp_path):
-            try:
-                os.remove(tmp_path)
-            except OSError:
-                pass
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+    os.replace(tmp_path, path)
 
 
-def resolve_market_type(exchange_cfg: Dict[str, Any]) -> str:
-    configured = str(exchange_cfg.get("market_type", "")).strip().upper()
-
-    if configured:
-        if configured not in ("SPOT", "FUTURES"):
-            raise ValueError(
-                f"Unsupported market_type: {configured}. Use SPOT or FUTURES."
-            )
-        return configured
-
-    return "FUTURES" if exchange_cfg.get("only_swap", True) else "SPOT"
-
-
-def build_exchange(
-    exchange_cfg: Dict[str, Any],
-    exchange_id: Optional[str] = None,
-):
-    market_type = resolve_market_type(exchange_cfg)
-
-    exchange_id = (
-        exchange_id
-        or exchange_cfg.get("id")
-        or (
-            exchange_cfg.get("futures_id", "kucoinfutures")
-            if market_type == "FUTURES"
-            else "kucoin"
-        )
-    )
-
-    if not hasattr(ccxt_async, exchange_id):
-        raise ValueError(f"Unknown CCXT exchange: {exchange_id}")
-
+def build_exchange(exchange_cfg: Dict[str, Any], exchange_id: Optional[str] = None):
+    exchange_id = exchange_id or exchange_cfg.get("id") or exchange_cfg.get("futures_id", "kucoinfutures")
     exchange_cls = getattr(ccxt_async, exchange_id)
-
-    default_type = "swap" if market_type == "FUTURES" else "spot"
-
-    return exchange_cls({
-        "enableRateLimit": True,
-        "options": {
-            "defaultType": default_type,
-        },
-    })
+    return exchange_cls({"enableRateLimit": True})
 
 
-async def fetch_with_retry_async(
-    coro_factory,
-    retries: int = 3,
-    retry_delay_sec: float = 0.6,
-):
-    try:
-        retries = max(1, int(retries))
-    except (TypeError, ValueError, OverflowError):
-        retries = 3
-
-    try:
-        retry_delay_sec = max(0.0, float(retry_delay_sec))
-    except (TypeError, ValueError, OverflowError):
-        retry_delay_sec = 0.6
-
+async def fetch_with_retry_async(coro_factory, retries: int = 3, retry_delay_sec: float = 0.6):
     last_exc: Optional[Exception] = None
-
     for attempt in range(1, retries + 1):
         try:
             return await coro_factory()
-
-        except asyncio.CancelledError:
-            raise
-
         except Exception as exc:
             last_exc = exc
-
             if attempt < retries:
                 await asyncio.sleep(retry_delay_sec * attempt)
-
     if last_exc is not None:
         raise last_exc
-
     return None
 
 
-def _safe_float(value: Any, default: float = 0.0) -> float:
-    try:
-        result = float(value)
-        return result if math.isfinite(result) else default
-    except (TypeError, ValueError, OverflowError):
-        return default
-
-
-def _safe_int(value: Any, default: int) -> int:
-    try:
-        return int(value)
-    except (TypeError, ValueError, OverflowError):
-        return default
-
-
-def _extract_quote_volume(
-    ticker: Dict[str, Any],
-    market: Dict[str, Any],
-) -> float:
+def _extract_quote_volume(ticker: Dict[str, Any], market: Dict[str, Any]) -> float:
     for key in ("quoteVolume", "turnover"):
-        value = _safe_float(ticker.get(key))
-
-        if value > 0:
-            return value
-
-    last_price = _safe_float(ticker.get("last"))
-    base_volume = _safe_float(ticker.get("baseVolume"))
-    contract_size = _safe_float(market.get("contractSize"), 1.0)
-
-    if contract_size <= 0:
-        contract_size = 1.0
-
-    quote_volume = last_price * base_volume * contract_size
-
-    if math.isfinite(quote_volume) and quote_volume > 0:
-        return quote_volume
-
+        val = ticker.get(key)
+        if val is not None:
+            try:
+                fval = float(val)
+                if math.isfinite(fval) and fval > 0:
+                    return fval
+            except (TypeError, ValueError):
+                pass
+    last_price = ticker.get("last")
+    base_vol = ticker.get("baseVolume")
+    if last_price is not None and base_vol is not None:
+        try:
+            cs = float(market.get("contractSize") or 1.0)
+            qvol = float(last_price) * float(base_vol) * cs
+            if math.isfinite(qvol) and qvol > 0:
+                return qvol
+        except (TypeError, ValueError):
+            pass
     return 0.0
 
 
-async def get_candidate_symbols(
-    exchange,
-    exchange_cfg: Dict[str, Any],
-    market_type: str = "swap",
-) -> List[str]:
-
-    quote = str(exchange_cfg.get("quote", "USDT")).upper()
-    min_volume = _safe_float(
-        exchange_cfg.get("min_quote_volume_24h", 0)
-    )
-
-    if min_volume < 0:
-        raise ValueError("min_quote_volume_24h cannot be negative")
-
-    market_type = str(market_type).lower()
-    only_swap = market_type in ("swap", "futures")
-
-    if market_type not in ("swap", "futures", "spot"):
-        raise ValueError(f"Unsupported market type: {market_type}")
-
+async def get_candidate_symbols(exchange, exchange_cfg: Dict[str, Any], market_type: str = "swap") -> List[str]:
+    quote = exchange_cfg.get("quote", "USDT")
+    min_vol = float(exchange_cfg.get("min_quote_volume_24h", 0))
+    only_swap = market_type == "swap"
     max_symbols = exchange_cfg.get("max_symbols")
+    blacklist = {str(s).upper() for s in exchange_cfg.get("blacklist", [])}
+    retries = int(exchange_cfg.get("retries", 3))
+    retry_delay = float(exchange_cfg.get("retry_delay_sec", 0.6))
 
-    if max_symbols is not None:
-        max_symbols = _safe_int(max_symbols, -1)
-
-        if max_symbols < 0:
-            raise ValueError("max_symbols must be null or a non-negative integer")
-
-    blacklist_cfg = exchange_cfg.get("blacklist", [])
-
-    if not isinstance(blacklist_cfg, list):
-        raise ValueError("exchange.blacklist must be a list")
-
-    blacklist = {
-        str(symbol).upper()
-        for symbol in blacklist_cfg
-    }
-
-    retries = max(1, _safe_int(exchange_cfg.get("retries", 3), 3))
-    retry_delay = max(
-        0.0,
-        _safe_float(exchange_cfg.get("retry_delay_sec", 0.6)),
-    )
-
-    markets = await fetch_with_retry_async(
-        exchange.load_markets,
-        retries=retries,
-        retry_delay_sec=retry_delay,
-    )
-
-    if not isinstance(markets, dict):
-        raise RuntimeError("Exchange returned an invalid market list")
-
+    markets = await fetch_with_retry_async(exchange.load_markets, retries=retries, retry_delay_sec=retry_delay)
     tickers: Dict[str, Any] = {}
-
     if exchange.has.get("fetchTickers"):
         try:
-            result = await fetch_with_retry_async(
-                exchange.fetch_tickers,
-                retries=retries,
-                retry_delay_sec=retry_delay,
-            )
-
-            if isinstance(result, dict):
-                tickers = result
-
+            tickers = await fetch_with_retry_async(exchange.fetch_tickers, retries=retries, retry_delay_sec=retry_delay) or {}
         except Exception as exc:
-            print(
-                "[WARN] fetch_tickers failed; "
-                f"volume filtering may be incomplete: {exc}"
-            )
+            print(f"[WARN] fetch_tickers failed, fallback to market volume: {exc}")
+            tickers = {}
 
-    ranked: List[tuple[str, float]] = []
-    seen_symbols: Set[str] = set()
-
-    for symbol, market in markets.items():
-        if not isinstance(market, dict):
+    ranked: List[Tuple[str, float]] = []
+    for symbol, market in (markets or {}).items():
+        if symbol.upper() in blacklist:
             continue
-
-        normalized_symbol = str(symbol).upper()
-
-        if normalized_symbol in seen_symbols:
-            continue
-
-        if normalized_symbol in blacklist:
-            continue
-
         if market.get("active") is False:
             continue
-
-        if str(market.get("quote", "")).upper() != quote:
+        if market.get("quote") != quote:
             continue
-
         if only_swap:
-            if not market.get("swap"):
+            if not market.get("swap") or not market.get("linear"):
                 continue
-
-            if not market.get("linear"):
+            if market.get("settle") != quote:
                 continue
-
-            if str(market.get("settle", "")).upper() != quote:
-                continue
-
         else:
             if not market.get("spot"):
                 continue
-
         ticker = tickers.get(symbol) or {}
-
-        if not isinstance(ticker, dict):
-            ticker = {}
-
-        volume = _extract_quote_volume(ticker, market)
-
-        if volume < min_volume:
-            continue
-
-        seen_symbols.add(normalized_symbol)
-        ranked.append((str(symbol), volume))
+        vol_quote = _extract_quote_volume(ticker, market)
+        if vol_quote >= min_vol:
+            ranked.append((symbol, vol_quote))
 
     ranked.sort(key=lambda item: item[1], reverse=True)
-
     symbols = [symbol for symbol, _ in ranked]
-
     if max_symbols is not None:
-        symbols = symbols[:max_symbols]
-
+        return symbols[: int(max_symbols)]
     return symbols
 
 
-def dispatch_alerts(
-    signals: List[Dict[str, Any]],
-    alert_cfgs: List[Dict[str, Any]],
-) -> bool:
-
+def dispatch_alerts(signals: List[Dict[str, Any]], alert_cfgs: List[Dict[str, Any]]) -> bool:
     if not signals:
         return True
-
-    active = [
-        alert
-        for alert in alert_cfgs
-        if isinstance(alert, dict)
-        and alert.get("enabled", True)
-        and alert.get("name")
-    ]
-
+    active = [a for a in alert_cfgs if a.get("enabled", True) and a.get("name")]
     if not active:
         print("[WARN] Signals found but no alert destination is enabled.")
         return False
-
     success = True
-
     for alert_cfg in active:
-        name = str(alert_cfg["name"])
-
+        name = alert_cfg["name"]
         try:
-            sender = get_alert(name)
-            sender(signals, alert_cfg)
-
+            get_alert(name)(signals, alert_cfg)
         except Exception as exc:
             success = False
             print(f"[WARN] Alert {name} failed: {exc}")
-
     return success
 
 
-def send_execution_log(
-    scanner_cfg: Dict[str, Any],
-    alert_cfgs: List[Dict[str, Any]],
-    symbol_count: int,
-    signal_count: int,
-    elapsed_sec: float,
-    errors: List[str],
-    high_quality_count: int = 0,
-    limited_count: int = 0,
-) -> None:
-
+def send_execution_log(scanner_cfg, alert_cfgs, symbol_count, signal_count,
+                       elapsed_sec, errors, high_quality_count=0, limited_count=0):
     send_heartbeat = bool(scanner_cfg.get("send_heartbeat", True))
     log_errors = bool(scanner_cfg.get("log_errors_to_telegram", True))
-
     if not send_heartbeat and not (log_errors and errors):
         return
-
-    tg_cfg = next(
-        (
-            alert
-            for alert in alert_cfgs
-            if isinstance(alert, dict)
-            and alert.get("name") == "telegram"
-            and alert.get("enabled", True)
-        ),
-        None,
-    )
-
+    tg_cfg = next((a for a in alert_cfgs if a.get("name") == "telegram" and a.get("enabled", True)), None)
     if not tg_cfg:
         return
-
     token_env = tg_cfg.get("bot_token_env", "TELEGRAM_BOT_TOKEN")
     chat_env = tg_cfg.get("chat_id_env", "TELEGRAM_CHAT_ID")
-
     timeframe = scanner_cfg.get("timeframe", "15m")
     market_label = str(scanner_cfg.get("market_type", "MARKET")).upper()
-
     lines = [
         f"<b>{market_label} Scanner Log</b>",
         f"TF: <code>{timeframe}</code> | Symbols: <code>{symbol_count}</code>",
-        (
-            f"Signals: <code>{signal_count}</code> | "
-            f"High: <code>{high_quality_count}</code> | "
-            f"Limited: <code>{limited_count}</code>"
-        ),
+        f"Signals: <code>{signal_count}</code> | High: <code>{high_quality_count}</code> | Limited: <code>{limited_count}</code>",
         f"Duration: <code>{elapsed_sec:.2f}s</code>",
     ]
-
     if signal_count == 0:
         lines.append("No valid setups in this scan.")
-
     if log_errors and errors:
         lines.append(f"Errors: <code>{len(errors)}</code>")
-
-        for error in errors[:5]:
-            safe_error = (
-                str(error)
-                .replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-            )
-            lines.append(f"• <code>{safe_error[:140]}</code>")
-
+        for err in errors[:5]:
+            lines.append(f"• <code>{err[:140]}</code>")
     try:
-        send_telegram_text(
-            "\n".join(lines),
-            bot_token_env=token_env,
-            chat_id_env=chat_env,
-            cfg=tg_cfg,
-        )
-
+        send_telegram_text("\n".join(lines), bot_token_env=token_env, chat_id_env=chat_env, cfg=tg_cfg)
     except Exception as exc:
         print(f"[WARN] Failed sending log to Telegram: {exc}")
 
 
-def validate_ohlcv(ohlcv: List[list]) -> None:
-    if not isinstance(ohlcv, list) or len(ohlcv) < 10:
-        raise ValueError("Insufficient OHLCV data")
-
-    previous_timestamp = -1
-
-    for row in ohlcv:
-        if not isinstance(row, (list, tuple)) or len(row) < 6:
-            raise ValueError("Malformed OHLCV row")
-
-        values = []
-
-        for item in row[:6]:
-            try:
-                number = float(item)
-            except (TypeError, ValueError, OverflowError):
-                raise ValueError("OHLCV contains a non-numeric value")
-
-            if not math.isfinite(number):
-                raise ValueError("OHLCV contains non-finite values")
-
-            values.append(number)
-
-        timestamp, open_price, high, low, close, volume = values
-
-        if timestamp < 0 or not timestamp.is_integer():
-            raise ValueError("OHLCV timestamp must be a non-negative integer")
-
-        timestamp = int(timestamp)
-
-        if timestamp <= previous_timestamp:
-            raise ValueError("OHLCV timestamps are not strictly increasing")
-
-        if min(open_price, high, low, close) <= 0:
-            raise ValueError("OHLCV contains non-positive prices")
-
-        if volume < 0:
-            raise ValueError("OHLCV contains negative volume")
-
-        if high < max(open_price, close, low):
-            raise ValueError("OHLCV high is inconsistent")
-
-        if low > min(open_price, close, high):
-            raise ValueError("OHLCV low is inconsistent")
-
-        previous_timestamp = timestamp
-
-
-def _validate_signal(
-    signal: Dict[str, Any],
-    symbol: str,
-    timeframe: str,
-    strategy_name: str,
-    market_type: str,
-    closed_timestamps: Set[int],
-) -> Dict[str, Any]:
-    if not isinstance(signal, dict):
-        raise ValueError(
-            f"{strategy_name} returned a non-dictionary signal"
-        )
-
-    sig = dict(signal)
-
-    required = (
-        "side",
-        "price",
-        "stop_loss",
-        "take_profit",
-        "timestamp",
-    )
-
-    missing = [
-        key for key in required
-        if key not in sig or sig[key] is None
-    ]
-
-    if missing:
-        raise ValueError(
-            f"{strategy_name} returned incomplete signal: "
-            f"{', '.join(missing)}"
-        )
-
-    side = str(sig["side"]).upper()
-
-    if side not in ("LONG", "SHORT"):
-        raise ValueError(
-            f"{strategy_name} returned invalid side: {side}"
-        )
-
-    if market_type == "SPOT" and side == "SHORT":
-        raise ValueError(
-            f"{strategy_name} returned SHORT for a Spot market"
-        )
-
-    price, stop, target = (
-        _safe_float(sig["price"], float("nan")),
-        _safe_float(sig["stop_loss"], float("nan")),
-        _safe_float(sig["take_profit"], float("nan")),
-    )
-
-    if not all(
-        math.isfinite(value) and value > 0
-        for value in (price, stop, target)
-    ):
-        raise ValueError(
-            f"{strategy_name} returned invalid price levels"
-        )
-
-    if side == "LONG" and not stop < price < target:
-        raise ValueError(
-            f"{strategy_name} returned invalid LONG SL/TP geometry"
-        )
-
-    if side == "SHORT" and not target < price < stop:
-        raise ValueError(
-            f"{strategy_name} returned invalid SHORT SL/TP geometry"
-        )
-
-    raw_timestamp = _safe_float(sig["timestamp"], float("nan"))
-
-    if (
-        not math.isfinite(raw_timestamp)
-        or raw_timestamp <= 0
-        or not raw_timestamp.is_integer()
-    ):
-        raise ValueError(
-            f"{strategy_name} returned an invalid signal timestamp"
-        )
-
-    candle_ts = int(raw_timestamp)
-
-    if candle_ts not in closed_timestamps:
-        raise ValueError(
-            f"{strategy_name} signal timestamp does not match "
-            "a closed candle"
-        )
-
-    sig.update({
-        "side": side,
-        "price": price,
-        "stop_loss": stop,
-        "take_profit": target,
-        "timestamp": candle_ts,
-        "market_type": market_type,
-        "symbol": symbol,
-        "timeframe": timeframe,
-        "strategy": strategy_name,
-    })
-
-    return sig
-
-
-async def run_from_config_async(
-    config_path: str = "config.yaml",
-) -> List[Dict[str, Any]]:
-
+async def run_from_config_async(config_path: str = "config.yaml") -> List[Dict[str, Any]]:
     started_at = time.perf_counter()
-
     cfg = load_config(config_path)
-
-    exchange_cfg = cfg.get("exchange", {}) or {}
-    scanner_cfg = cfg.get("scanner", {}) or {}
-    alert_cfgs = cfg.get("alerts", []) or []
+    exchange_cfg = cfg.get("exchange", {})
+    scanner_cfg = cfg.get("scanner", {})
+    scanner_cfg["market_type"] = str(exchange_cfg.get(
+        "market_type",
+        "FUTURES" if exchange_cfg.get("only_swap", True) else "SPOT"
+    )).upper()
+    alert_cfgs = cfg.get("alerts", [])
     news_cfg = cfg.get("news", {}) or {}
 
-    if not isinstance(exchange_cfg, dict):
-        raise ValueError("exchange configuration must be a mapping")
-
-    if not isinstance(scanner_cfg, dict):
-        raise ValueError("scanner configuration must be a mapping")
-
-    if not isinstance(alert_cfgs, list):
-        raise ValueError("alerts configuration must be a list")
-
-    if not isinstance(news_cfg, dict):
-        raise ValueError("news configuration must be a mapping")
-
-    market_type = resolve_market_type(exchange_cfg)
-    scanner_cfg = dict(scanner_cfg)
-    scanner_cfg["market_type"] = market_type
-
-    timeframe = str(scanner_cfg.get("timeframe", "15m"))
-    htf_timeframe = str(scanner_cfg.get("htf_timeframe", "1h") or "")
-
-    if not timeframe:
-        raise ValueError("scanner.timeframe cannot be empty")
-
-    if htf_timeframe == timeframe:
-        raise ValueError("HTF timeframe must differ from the base timeframe")
-
-    ohlcv_limit = _safe_int(scanner_cfg.get("ohlcv_limit", 220), 220)
-    htf_limit = _safe_int(scanner_cfg.get("htf_limit", 120), 120)
-
-    if ohlcv_limit < 110:
-        raise ValueError("ohlcv_limit must be at least 110")
-
-    if htf_timeframe and htf_limit < 55:
-        raise ValueError("htf_limit must be at least 55")
-
-    state_file = str(
-        scanner_cfg.get("state_file", "seen_signals.json")
-    )
-
-    concurrency = max(
-        1,
-        _safe_int(exchange_cfg.get("concurrency", 5), 5),
-    )
-
-    delay_sec = max(
-        0.0,
-        _safe_float(exchange_cfg.get("delay_sec", 0.12)),
-    )
-
-    retries = max(
-        1,
-        _safe_int(exchange_cfg.get("retries", 3), 3),
-    )
-
-    retry_delay = max(
-        0.0,
-        _safe_float(exchange_cfg.get("retry_delay_sec", 0.6)),
-    )
-
-    max_limited = max(
-        0,
-        _safe_int(scanner_cfg.get("max_limited_signals_per_run", 3), 3),
-    )
-
-    max_seen = max(
-        1,
-        _safe_int(scanner_cfg.get("max_seen_signals", 8000), 8000),
-    )
-
-    seen_signals = load_seen_signals(state_file)
-
-    strategy_entries = []
-
-    strategies_cfg = scanner_cfg.get("strategies", [])
-
-    if not isinstance(strategies_cfg, list):
-        raise ValueError("scanner.strategies must be a list")
-
-    for entry in strategies_cfg:
-        if not isinstance(entry, dict):
-            continue
-
-        name = entry.get("name")
-
-        if not name:
-            continue
-
-        params = entry.get("params", {}) or {}
-
-        if not isinstance(params, dict):
-            raise ValueError(
-                f"Strategy params must be a mapping: {name}"
-            )
-
-        # The exchange configuration is authoritative.
-        params = dict(params)
-        params["market_type"] = market_type
-
-        strategy_entries.append(
-            (str(name), get_strategy(str(name)), params)
-        )
-
-    if not strategy_entries:
-        raise ValueError(
-            "No valid strategies configured under scanner.strategies"
-        )
-
-    news_enabled = bool(news_cfg.get("enabled", True))
-
-    if news_enabled:
-        try:
-            news_items, news_status = fetch_news()
-            if not isinstance(news_items, list):
-                news_items = []
-        except Exception as exc:
-            news_items, news_status = [], f"error: {exc}"
-            print(f"[WARN] News fetch failed: {exc}")
-    else:
-        news_items, news_status = [], "disabled"
-
-    print(f"[NEWS] status={news_status} items={len(news_items)}")
-
     exchange = build_exchange(exchange_cfg)
-
     emitted: List[Dict[str, Any]] = []
     errors: List[str] = []
     symbols: List[str] = []
-    processed_count = 0
-
-    sem = asyncio.Semaphore(concurrency)
+    sem = asyncio.Semaphore(max(1, int(exchange_cfg.get("concurrency", 5))))
 
     try:
+        news_items, news_status = fetch_news() if news_cfg.get("enabled", True) else ([], "disabled")
+        print(f"[NEWS] status={news_status} items={len(news_items)}")
+
+        timeframe = scanner_cfg.get("timeframe", "15m")
+        htf_timeframe = scanner_cfg.get("htf_timeframe", "1h")
+        ohlcv_limit = int(scanner_cfg.get("ohlcv_limit", 220))
+        htf_limit = int(scanner_cfg.get("htf_limit", 120))
+        state_file = scanner_cfg.get("state_file", "seen_signals.json")
+        delay_sec = float(exchange_cfg.get("delay_sec", 0.12))
+        retries = int(exchange_cfg.get("retries", 3))
+        retry_delay = float(exchange_cfg.get("retry_delay_sec", 0.6))
+        cooldown_ms = int(scanner_cfg.get("cooldown_bars", 8)) * _tf_ms(timeframe)
+
+        seen_signals, last_fire = load_seen_signals(state_file)
+        strategy_entries = []
+        for entry in scanner_cfg.get("strategies", []):
+            name = entry.get("name")
+            if not name:
+                continue
+            params = entry.get("params", {}) or {}
+            if not isinstance(params, dict):
+                raise ValueError(f"Strategy params must be a mapping: {name}")
+            strategy_entries.append((name, get_strategy(name), params))
+        if not strategy_entries:
+            raise ValueError("No valid strategies configured under scanner.strategies")
+
         symbols = await get_candidate_symbols(
-            exchange,
-            exchange_cfg,
-            market_type=(
-                "swap" if market_type == "FUTURES" else "spot"
-            ),
-        )
-
-        if not symbols:
-            raise RuntimeError(
-                f"No eligible {market_type} markets found. "
-                "Check exchange, quote, market filters and volume settings."
-            )
-
-        print(
-            f"[INFO] Loaded {len(symbols)} eligible "
-            f"{market_type} symbols."
+            exchange, exchange_cfg,
+            market_type="swap" if (scanner_cfg["market_type"] == "FUTURES" or exchange_cfg.get("only_swap")) else "spot",
         )
 
         async def process_symbol(symbol: str) -> None:
-            nonlocal processed_count
-
-            try:
-                async with sem:
+            async with sem:
+                try:
                     ohlcv = await fetch_with_retry_async(
-                        lambda s=symbol: exchange.fetch_ohlcv(
-                            s,
-                            timeframe=timeframe,
-                            limit=ohlcv_limit,
-                        ),
-                        retries=retries,
-                        retry_delay_sec=retry_delay,
+                        lambda s=symbol: exchange.fetch_ohlcv(s, timeframe=timeframe, limit=ohlcv_limit),
+                        retries=retries, retry_delay_sec=retry_delay,
                     )
-
                     if not ohlcv:
-                        raise ValueError("No base timeframe OHLCV data")
-
-                    validate_ohlcv(ohlcv)
-
-                    # Strategies use ohlcv[:-1], so the final row is
-                    # deliberately treated as the currently forming candle.
-                    closed_timestamps = {
-                        int(float(row[0]))
-                        for row in ohlcv[:-1]
-                    }
-
-                    htf_ohlcv: Optional[List[list]] = None
-
+                        return
+                    htf_ohlcv = None
                     if htf_timeframe:
                         htf_ohlcv = await fetch_with_retry_async(
-                            lambda s=symbol: exchange.fetch_ohlcv(
-                                s,
-                                timeframe=htf_timeframe,
-                                limit=htf_limit,
-                            ),
-                            retries=retries,
-                            retry_delay_sec=retry_delay,
+                            lambda s=symbol: exchange.fetch_ohlcv(s, timeframe=htf_timeframe, limit=htf_limit),
+                            retries=retries, retry_delay_sec=retry_delay,
                         )
-
-                        if not htf_ohlcv:
-                            raise ValueError("No HTF OHLCV data")
-
-                        validate_ohlcv(htf_ohlcv)
-
-                    try:
-                        news_assessment = assess_symbol(
-                            symbol,
-                            news_items,
-                            enabled=news_enabled,
-                        )
-                    except Exception as exc:
-                        raise RuntimeError(
-                            f"News assessment failed: {exc}"
-                        ) from exc
+                    if len(ohlcv) < 10 or any(len(row) < 6 for row in ohlcv):
+                        return
+                    if any(float(row[2]) < float(row[3]) for row in ohlcv):
+                        raise ValueError("Malformed OHLCV: high below low")
 
                     for strat_name, strat_fn, strat_params in strategy_entries:
-                        try:
-                            raw_signal = strat_fn(
-                                symbol,
-                                ohlcv,
-                                timeframe,
-                                htf_ohlcv,
-                                htf_timeframe,
-                                strat_params,
-                            )
+                        sig = strat_fn(symbol, ohlcv, timeframe, htf_ohlcv, htf_timeframe, strat_params)
+                        if not sig:
+                            continue
+                        news_assessment = assess_symbol(symbol, news_items, enabled=news_cfg.get("enabled", True))
+                        sig = apply_news_overlay(sig, news_assessment, news_cfg)
+                        if not sig:
+                            continue
+                        required = ("side", "price", "stop_loss", "take_profit", "timestamp")
+                        if any(k not in sig for k in required):
+                            raise ValueError(f"{strat_name} returned an incomplete signal")
+                        if sig["side"] not in ("LONG", "SHORT"):
+                            raise ValueError(f"{strat_name} returned invalid side: {sig['side']}")
+                        price, stop, target = map(float, (sig["price"], sig["stop_loss"], sig["take_profit"]))
+                        if not all(math.isfinite(x) and x > 0 for x in (price, stop, target)):
+                            raise ValueError(f"{strat_name} returned invalid price levels")
+                        if sig["side"] == "LONG" and not stop < price < target:
+                            raise ValueError(f"{strat_name} returned invalid LONG SL/TP geometry")
+                        if sig["side"] == "SHORT" and not target < price < stop:
+                            raise ValueError(f"{strat_name} returned invalid SHORT SL/TP geometry")
 
-                            if not raw_signal:
-                                continue
+                        candle_ts = int(sig.get("timestamp", ohlcv[-1][0]))
+                        side = sig["side"]
+                        dedup_key = f"{symbol}:{timeframe}:{strat_name}:{candle_ts}:{side}"
+                        cooldown_key = f"{symbol}:{timeframe}:{strat_name}:{side}"
 
-                            sig = _validate_signal(
-                                raw_signal,
-                                symbol,
-                                timeframe,
-                                strat_name,
-                                market_type,
-                                closed_timestamps,
-                            )
+                        if candle_ts - last_fire.get(cooldown_key, 0) < cooldown_ms:
+                            continue
+                        if dedup_key in seen_signals:
+                            continue
 
-                            overlaid = apply_news_overlay(
-                                sig,
-                                news_assessment,
-                                news_cfg,
-                            )
+                        sig["_dedup_key"] = dedup_key
+                        sig["_cooldown_key"] = cooldown_key
+                        emitted.append(sig)
+                except Exception as exc:
+                    msg = f"{symbol}: {exc}"
+                    errors.append(msg)
+                    print(f"[WARN] {msg}")
+                finally:
+                    if delay_sec > 0:
+                        await asyncio.sleep(delay_sec)
 
-                            if not overlaid:
-                                continue
+        await asyncio.gather(*(process_symbol(sym) for sym in symbols))
 
-                            if not isinstance(overlaid, dict):
-                                raise ValueError(
-                                    "News overlay returned an invalid signal"
-                                )
+        high_quality = [x for x in emitted if x.get("quality", "HIGH") == "HIGH"]
+        limited = [x for x in emitted if x.get("quality") == "LIMITED"]
+        high_quality.sort(key=lambda x: float(x.get("confidence_score", 0)), reverse=True)
+        limited.sort(key=lambda x: float(x.get("confidence_score", 0)), reverse=True)
+        max_high = max(0, int(scanner_cfg.get("max_high_signals_per_run", 15)))
+        max_limited = max(0, int(scanner_cfg.get("max_limited_signals_per_run", 3)))
+        emitted = high_quality[:max_high] + limited[:max_limited]
 
-                            sig = overlaid
-
-                            # Revalidate critical fields after the news overlay.
-                            sig = _validate_signal(
-                                sig,
-                                symbol,
-                                timeframe,
-                                strat_name,
-                                market_type,
-                                closed_timestamps,
-                            )
-
-                            side = sig["side"]
-                            candle_ts = sig["timestamp"]
-
-                            dedup_key = (
-                                f"{symbol}:{timeframe}:"
-                                f"{strat_name}:{candle_ts}:{side}"
-                            )
-
-                            if dedup_key in seen_signals:
-                                continue
-
-                            sig["_dedup_key"] = dedup_key
-                            emitted.append(sig)
-
-                        except Exception as exc:
-                            msg = f"{symbol}/{strat_name}: {exc}"
-                            errors.append(msg)
-                            print(f"[WARN] {msg}")
-
-                    processed_count += 1
-
-            except asyncio.CancelledError:
-                raise
-
-            except Exception as exc:
-                msg = f"{symbol}: {exc}"
-                errors.append(msg)
-                print(f"[WARN] {msg}")
-
-            # Delay after releasing the semaphore so one sleeping task
-            # does not occupy a network-concurrency slot.
-            if delay_sec > 0:
-                await asyncio.sleep(delay_sec)
-
-        await asyncio.gather(
-            *(process_symbol(symbol) for symbol in symbols)
-        )
-
-        high_quality = [
-            signal
-            for signal in emitted
-            if str(signal.get("quality", "HIGH")).upper() == "HIGH"
-        ]
-
-        limited = [
-            signal
-            for signal in emitted
-            if str(signal.get("quality", "")).upper() == "LIMITED"
-        ]
-
-        # Keep the strongest LIMITED signals only.
-        limited.sort(
-            key=lambda signal: _safe_float(
-                signal.get("confidence_score")
-            ),
-            reverse=True,
-        )
-
-        selected = high_quality + limited[:max_limited]
-
-        # Remove internal fields before sending notifications.
         selected_keys = []
-
-        for signal in selected:
+        selected_cooldowns = []
+        for signal in emitted:
             key = signal.pop("_dedup_key", None)
-
+            ck = signal.pop("_cooldown_key", None)
             if key:
                 selected_keys.append(key)
+            if ck:
+                selected_cooldowns.append((ck, int(signal.get("timestamp", 0))))
 
-        emitted = selected
-
-        delivered = dispatch_alerts(
-            emitted,
-            alert_cfgs,
-        )
-
-        # Mark signals as seen only after all enabled destinations succeed.
+        delivered = dispatch_alerts(emitted, alert_cfgs)
         if delivered:
             seen_signals.update(selected_keys)
-        elif emitted:
-            print(
-                "[WARN] At least one alert destination failed. "
-                "Selected signals were not marked as seen."
-            )
+            for ck, ts in selected_cooldowns:
+                last_fire[ck] = ts
+        else:
+            print("[WARN] Selected signals not marked as seen because at least one alert destination failed.")
+        save_seen_signals(state_file, seen_signals, last_fire)
 
-        save_seen_signals(
-            state_file,
-            seen_signals,
-            max_items=max_seen,
-        )
-
-    finally:
+    except Exception as exc:
+        err_msg = f"scanner.py crashed: {exc}"
+        print(f"[ERROR] {err_msg}")
+        errors.append(err_msg)
         try:
-            await exchange.close()
-        except Exception as exc:
-            print(f"[WARN] Exchange close failed: {exc}")
+            send_execution_log(
+                scanner_cfg=scanner_cfg, alert_cfgs=alert_cfgs, symbol_count=len(symbols),
+                signal_count=0, elapsed_sec=time.perf_counter() - started_at,
+                errors=errors,
+            )
+        except Exception:
+            pass
+        raise
+    finally:
+        await exchange.close()
 
     elapsed = time.perf_counter() - started_at
-
-    high_count = sum(
-        1 for signal in emitted
-        if str(signal.get("quality", "HIGH")).upper() == "HIGH"
-    )
-
-    limited_count = sum(
-        1 for signal in emitted
-        if str(signal.get("quality", "")).upper() == "LIMITED"
-    )
-
-    print(
-        f"[INFO] Scanned {processed_count}/{len(symbols)} symbols | "
-        f"Signals: {len(emitted)} | "
-        f"Errors: {len(errors)} | "
-        f"Time: {elapsed:.2f}s"
-    )
-
+    print(f"[INFO] Scanned {len(symbols)} symbols | Signals: {len(emitted)} | Errors: {len(errors)} | Time: {elapsed:.2f}s")
     send_execution_log(
-        scanner_cfg=scanner_cfg,
-        alert_cfgs=alert_cfgs,
-        symbol_count=processed_count,
-        signal_count=len(emitted),
-        elapsed_sec=elapsed,
-        high_quality_count=high_count,
-        limited_count=limited_count,
+        scanner_cfg=scanner_cfg, alert_cfgs=alert_cfgs, symbol_count=len(symbols),
+        signal_count=len(emitted), elapsed_sec=elapsed,
+        high_quality_count=sum(1 for x in emitted if x.get("quality", "HIGH") == "HIGH"),
+        limited_count=sum(1 for x in emitted if x.get("quality") == "LIMITED"),
         errors=errors,
     )
-
     return emitted
 
 
 def main() -> None:
     import argparse
-
-    parser = argparse.ArgumentParser(
-        description="Scan all configured exchange markets"
-    )
-
-    parser.add_argument(
-        "--config",
-        default="config.yaml",
-        help="YAML scanner configuration",
-    )
-
+    parser = argparse.ArgumentParser(description="Scan all configured exchange markets")
+    parser.add_argument("--config", default="config.yaml", help="YAML scanner configuration")
     args = parser.parse_args()
-
     asyncio.run(run_from_config_async(args.config))
 
 
