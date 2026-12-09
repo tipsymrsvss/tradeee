@@ -1,0 +1,43 @@
+exchange:
+  id: kucoinfutures
+  quote: USDT
+  only_swap: true
+  min_quote_volume_24h: 50000000 # فقط کوین‌های بزرگ مثل BTC, ETH, SOL
+  max_symbols: 20
+  blacklist: []
+  concurrency: 3
+  delay_sec: 0.5
+  retries: 3
+  retry_delay_sec: 1.0
+  market_type: FUTURES
+
+scanner:
+  timeframe: 1h
+  htf_timeframe: 4h
+  ohlcv_limit: 200
+  htf_limit: 100
+  state_file: seen_signals_elite.json
+  send_heartbeat: true
+  cooldown_bars: 6
+  max_high_signals_per_run: 3
+  max_limited_signals_per_run: 0
+  log_errors_to_telegram: true
+  
+  strategies:
+    - name: elite_confluence
+      params:
+        rsi_period: 14
+        atr_period: 14
+
+alerts:
+  - name: console
+    enabled: true
+  - name: telegram
+    enabled: true
+    bot_token_env: TELEGRAM_BOT_TOKEN
+    chat_id_env: TELEGRAM_CHAT_ID
+    batch_messages: true
+
+news:
+  enabled: true
+  block_severe_negative: true
