@@ -1,37 +1,36 @@
-name: Crypto Market Scanner
+name: Python Tests
 
 on:
-  schedule:
-    - cron: "*/15 * * * *"
+  push:
+    branches: [main, master]
+    paths:
+      - "aitrader_work/**/*.py"
+      - "aitrader_work/tests/**"
+      - "aitrader_work/requirements.txt"
+      - ".github/workflows/tests.yml"
+  pull_request:
+    branches: [main, master]
+    paths:
+      - "aitrader_work/**/*.py"
+      - "aitrader_work/tests/**"
+      - "aitrader_work/requirements.txt"
+      - ".github/workflows/tests.yml"
   workflow_dispatch:
 
 permissions:
-  contents: write
-
-concurrency:
-  group: crypto-market-scanner
-  cancel-in-progress: false
+  contents: read
 
 jobs:
-  scan:
-    name: Scan all Spot and Futures markets
+  test:
+    name: Compile and run tests
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: aitrader_work
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
-      - name: Restore news cache
-        uses: actions/cache@v4
-        with:
-          path: aitrader_work/news_cache.json
-          key: news-cache-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: |
-            news-cache-${{ runner.os }}-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -39,45 +38,20 @@ jobs:
           cache: pip
           cache-dependency-path: aitrader_work/requirements.txt
       - name: Install dependencies
-        id: install
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - name: Scan all active spot markets
-        id: spot
-        if: ${{ always() && steps.install.outcome == 'success' }}
-        continue-on-error: true
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          PYTHONUNBUFFERED: "1"
-        run: python scanner.py --config config_spot.yaml
-      - name: Scan all active futures markets
-        id: futures
-        if: ${{ always() && steps.install.outcome == 'success' }}
-        continue-on-error: true
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          PYTHONUNBUFFERED: "1"
-        run: python scanner.py --config config_futures.yaml
-      - name: Persist signal and news state
-        if: ${{ always() && steps.install.outcome == 'success' }}
+          pip install pytest
+      - name: Compile all Python modules
+        run: python -m compileall -q .
+      - name: Validate YAML configuration files
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add seen_signals_spot.json seen_signals_futures.json news_cache.json news_history.json
-          if git diff --cached --quiet; then
-            echo "No scanner state changes to commit."
-          else
-            git commit -m "chore: update scanner state and timestamped news archive [skip ci]"
-            git pull --rebase origin "${GITHUB_REF_NAME}"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
-      - name: Fail workflow if either scanner failed
-        if: always()
-        run: |
-          if [[ "${{ steps.install.outcome }}" != "success" || "${{ steps.spot.outcome }}" != "success" || "${{ steps.futures.outcome }}" != "success" ]]; then
-            echo "One or more scanner stages failed."
-            exit 1
-          fi
+          python - <<'PY'
+          import yaml, glob
+          for path in glob.glob("config*.yaml"):
+              with open(path, encoding="utf-8") as f:
+                  yaml.safe_load(f)
+              print("Valid:", path)
+          PY
+      - name: Run unit tests
+        run: python -m pytest -q tests
