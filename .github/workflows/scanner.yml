@@ -17,32 +17,38 @@ jobs:
     name: Scan all Spot and Futures markets
     runs-on: ubuntu-latest
     timeout-minutes: 45
+
     defaults:
       run:
-        working-directory: aitrader_work
+        working-directory: tradeee-main/aitrader_work
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
+
       - name: Restore news cache
         uses: actions/cache@v4
         with:
-          path: aitrader_work/news_cache.json
+          path: tradeee-main/aitrader_work/news_cache.json
           key: news-cache-${{ runner.os }}-${{ github.run_id }}
           restore-keys: |
             news-cache-${{ runner.os }}-
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: aitrader_work/requirements.txt
+          cache-dependency-path: tradeee-main/aitrader_work/requirements.txt
+
       - name: Install dependencies
         id: install
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+
       - name: Scan all active spot markets
         id: spot
         if: ${{ always() && steps.install.outcome == 'success' }}
@@ -52,6 +58,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PYTHONUNBUFFERED: "1"
         run: python scanner.py --config config_spot.yaml
+
       - name: Scan all active futures markets
         id: futures
         if: ${{ always() && steps.install.outcome == 'success' }}
@@ -61,12 +68,15 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PYTHONUNBUFFERED: "1"
         run: python scanner.py --config config_futures.yaml
+
       - name: Persist signal and news state
         if: ${{ always() && steps.install.outcome == 'success' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add seen_signals_spot.json seen_signals_futures.json news_cache.json news_history.json
+
           if git diff --cached --quiet; then
             echo "No scanner state changes to commit."
           else
@@ -74,6 +84,7 @@ jobs:
             git pull --rebase origin "${GITHUB_REF_NAME}"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
+
       - name: Fail workflow if either scanner failed
         if: always()
         run: |
