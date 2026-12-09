@@ -2,8 +2,8 @@ exchange:
   id: kucoinfutures
   quote: USDT
   only_swap: true
-  min_quote_volume_24h: 10000000
-  max_symbols: 150
+  min_quote_volume_24h: 2000000  # 🔥 کاهش به ۲ میلیون دلار (کوین‌های بیشتری وارد بشن)
+  max_symbols: 200               # 🔥 بررسی ۲۰۰ ارز برتر
   blacklist: []
   concurrency: 5
   delay_sec: 0.2
@@ -12,19 +12,18 @@ exchange:
   market_type: FUTURES
 
 scanner:
-  timeframe: 1d        # تایم فریم روزانه
-  htf_timeframe: 1w    # تایم فریم هفتگی
+  timeframe: 1d
+  htf_timeframe: 1w
   ohlcv_limit: 300
   htf_limit: 100
   state_file: seen_signals_daily.json
   send_heartbeat: true
-  cooldown_bars: 2     # 🔥 از ۳ به ۲ کاهش یافت (اجازه سیگنال بیشتر)
-  max_high_signals_per_run: 5
+  cooldown_bars: 1               # 🔥 فقط ۱ روز کول‌داون (اجازه تریدهای پشت سر هم)
+  max_high_signals_per_run: 10   # 🔥 حداکثر ۱۰ سیگنال در هر اسکن
   max_limited_signals_per_run: 0
   log_errors_to_telegram: true
   
   strategies:
-    # استراتژی اول: شکار روندهای بزرگ (Breakout)
     - name: macro_trend_rider
       params:
         fast_ema: 21
@@ -34,22 +33,21 @@ scanner:
         rsi_period: 14
         atr_period: 14
         vol_period: 20
-        swing_lookback: 30    
+        swing_lookback: 20       # 🔥 کاهش از ۳۰ به ۲۰ (سقف‌های نزدیک‌تر)
         market_type: FUTURES
-        min_score: 72              # 🔥 از ۷۵ به ۷۲ کاهش یافت
-        limited_min_score: 72
+        min_score: 65            # 🔥 کاهش از ۷۲ به ۶۵
+        limited_min_score: 65
         min_atr_pct: 1.0      
         max_atr_pct: 10.0
-        min_vol_ratio: 1.2
+        min_vol_ratio: 1.0       # 🔥 کاهش از ۱.۲ به ۱.۰
         max_vol_ratio: 5.0
-        min_adx: 22                
+        min_adx: 18              # 🔥 کاهش از ۲۲ به ۱۸
         adx_period: 14
         max_candle_atr: 3.0
         sl_atr_mult: 3.0      
         target_rr: 4.0        
         max_stop_atr: 5.0
         
-    # استراتژی دوم: شکار اصلاح‌ها (Pullback)
     - name: daily_pullback
       params:
         fast_ema: 21
@@ -74,7 +72,7 @@ news:
   enabled: true
   block_severe_negative: true
   score_weight: 1.0
-  high_score: 72
-  limited_score: 72
+  high_score: 65
+  limited_score: 65
   limited_risk_multiplier: 0.25
   negative_news_risk_multiplier: 0.5
