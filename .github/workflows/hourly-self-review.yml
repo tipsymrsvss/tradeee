@@ -68,7 +68,7 @@ jobs:
           CAPITAL: ${{ inputs.capital || 20 }}
         run: |
           python backtest.py --top 100 --days "$DAYS" --capital "$CAPITAL" --risk 0.01 \
-            --max-open-positions 10 --max-portfolio-risk 0.05 \
+            --max-open-positions 3 --max-portfolio-risk 0.05 \
             --config config_spot.yaml --output hourly_spot 2>&1 | tee spot_backtest.log
             
       - name: Backtest top 100 futures markets
@@ -80,7 +80,7 @@ jobs:
           CAPITAL: ${{ inputs.capital || 20 }}
         run: |
           python backtest.py --top 100 --days "$DAYS" --capital "$CAPITAL" --risk 0.01 \
-            --max-open-positions 10 --max-portfolio-risk 0.05 \
+            --max-open-positions 3 --max-portfolio-risk 0.05 \
             --config config_futures.yaml --output hourly_futures 2>&1 | tee futures_backtest.log
             
       - name: Save market-data cache (post-backtest)
@@ -201,7 +201,6 @@ jobs:
           else:
               msg += "✅ Learning memory updated successfully.\n\n"
               
-              # بخش خواندن نتایج و ساخت پیام
               def format_results(title, filepath):
                   if not os.path.exists(filepath):
                       return ""
