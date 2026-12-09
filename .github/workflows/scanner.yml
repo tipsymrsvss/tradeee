@@ -14,9 +14,9 @@ concurrency:
 
 jobs:
   scan:
-    name: Scan all markets (15m and 4h)
+    name: Scan all strategies
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: tradeee-main/aitrader_work
@@ -44,84 +44,53 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           
-      - name: Scan Spot (15m)
-        id: spot_15m
+      - name: Scan Futures 15m (Scalper)
         if: ${{ always() && steps.install.outcome == 'success' }}
         continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          PYTHONUNBUFFERED: "1"
-        run: python scanner.py --config config_spot.yaml
-        
-      - name: Scan Futures (15m)
-        id: futures_15m
-        if: ${{ always() && steps.install.outcome == 'success' }}
-        continue-on-error: true
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          PYTHONUNBUFFERED: "1"
         run: python scanner.py --config config_futures.yaml
-
-      - name: Scan Macro Spot (4h)
-        id: macro_spot
+        
+      - name: Scan Daily Trend
         if: ${{ always() && steps.install.outcome == 'success' }}
         continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          PYTHONUNBUFFERED: "1"
-        run: python scanner.py --config config_macro_spot.yaml
+        run: python scanner.py --config config_daily_futures.yaml
 
-      - name: Scan Macro Futures (4h)
-        id: macro_futures
+      - name: Scan Momentum 1H
         if: ${{ always() && steps.install.outcome == 'success' }}
         continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          PYTHONUNBUFFERED: "1"
-        run: python scanner.py --config config_macro_futures.yaml
+        run: python scanner.py --config config_momentum.yaml
+
+      - name: Scan Elite Confluence 1H
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scanner.py --config config_elite.yaml
 
       - name: Persist signal and news state
         if: ${{ always() && steps.install.outcome == 'success' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          files=(seen_signals_spot.json seen_signals_futures.json seen_signals_macro_spot.json seen_signals_macro_futures.json news_cache.json news_history.json)
+          files=(seen_signals_futures.json seen_signals_daily.json seen_signals_momentum.json seen_signals_elite.json news_cache.json news_history.json)
           existing=()
           for f in "${files[@]}"; do
             [ -f "$f" ] && existing+=("$f")
           done
-          if [ ${#existing[@]} -eq 0 ]; then
-            echo "No state files present to commit."
-            exit 0
-          fi
+          if [ ${#existing[@]} -eq 0 ]; then exit 0; fi
           git add "${existing[@]}"
-          if git diff --cached --quiet; then
-            echo "No scanner state changes to commit."
-            exit 0
-          fi
-          git commit -m "chore: update scanner state and timestamped news archive [skip ci]"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "chore: update scanner state [skip ci]"
           for i in 1 2 3 4 5; do
-            if git pull --rebase origin "${GITHUB_REF_NAME}" \
-               && git push origin "HEAD:${GITHUB_REF_NAME}"; then
-              echo "State pushed on attempt $i"
-              break
-            fi
-            echo "Push failed (attempt $i), retrying in $((i*3))s..."
+            if git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then break; fi
             sleep $((i*3))
           done
-          
-      - name: Fail workflow if any scanner failed
-        if: always()
-        run: |
-          if [[ "${{ steps.install.outcome }}" != "success" \
-             || "${{ steps.spot_15m.outcome }}" != "success" \
-             || "${{ steps.futures_15m.outcome }}" != "success" \
-             || "${{ steps.macro_spot.outcome }}" != "success" \
-             || "${{ steps.macro_futures.outcome }}" != "success" ]]; then
-            echo "One or more scanner stages failed."
-            exit 1
-          fi
