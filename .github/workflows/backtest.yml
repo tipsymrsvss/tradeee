@@ -1,0 +1,123 @@
+name: Historical Backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      market:
+        description: "Market type"
+        required: true
+        type: choice
+        options: [spot, futures]
+        default: futures
+      symbols:
+        description: "Optional space-separated CCXT symbols"
+        required: false
+        type: string
+        default: ""
+      top:
+        description: "Top liquid markets when symbols is empty"
+        required: true
+        type: number
+        default: 100
+      days:
+        description: "Historical period in days"
+        required: true
+        type: number
+        default: 30
+      capital:
+        description: "Starting simulated capital"
+        required: true
+        type: number
+        default: 20
+      risk:
+        description: "Equity risk fraction per trade"
+        required: true
+        type: string
+        default: "0.01"
+      max_open_positions:
+        description: "Maximum concurrent positions"
+        required: true
+        type: number
+        default: 10
+      max_portfolio_risk:
+        description: "Maximum combined open risk (fraction)"
+        required: true
+        type: string
+        default: "0.05"
+      fee:
+        description: "Taker fee per side"
+        required: true
+        type: string
+        default: "0.0006"
+      slippage:
+        description: "Adverse slippage per fill"
+        required: true
+        type: string
+        default: "0.0002"
+
+permissions:
+  contents: read
+
+jobs:
+  backtest:
+    name: Run historical backtest
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    defaults:
+      run:
+        working-directory: aitrader_work
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: aitrader_work/requirements.txt
+      - name: Install dependencies
+        id: install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run historical backtest
+        env:
+          MARKET: ${{ inputs.market }}
+          SYMBOLS: ${{ inputs.symbols }}
+          TOP: ${{ inputs.top }}
+          DAYS: ${{ inputs.days }}
+          CAPITAL: ${{ inputs.capital }}
+          RISK: ${{ inputs.risk }}
+          MAX_OPEN: ${{ inputs.max_open_positions }}
+          MAX_PORTFOLIO_RISK: ${{ inputs.max_portfolio_risk }}
+          FEE: ${{ inputs.fee }}
+          SLIPPAGE: ${{ inputs.slippage }}
+        run: |
+          if [[ "$MARKET" == "spot" ]]; then
+            CONFIG="config_spot.yaml"
+            OUTPUT="backtest_spot"
+          else
+            CONFIG="config_futures.yaml"
+            OUTPUT="backtest_futures"
+          fi
+          COMMON=(--days "$DAYS" --capital "$CAPITAL" --risk "$RISK"
+            --max-open-positions "$MAX_OPEN" --max-portfolio-risk "$MAX_PORTFOLIO_RISK"
+            --fee "$FEE" --slippage "$SLIPPAGE" --config "$CONFIG" --output "$OUTPUT")
+          if [[ -n "$SYMBOLS" ]]; then
+            read -r -a symbol_array <<< "$SYMBOLS"
+            python backtest.py --symbols "${symbol_array[@]}" "${COMMON[@]}"
+          else
+            python backtest.py --top "$TOP" "${COMMON[@]}"
+          fi
+      - name: Upload backtest reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-backtest-${{ inputs.market }}-${{ inputs.days }}d
+          path: |
+            aitrader_work/backtest_spot_trades.csv
+            aitrader_work/backtest_spot_summary.json
+            aitrader_work/backtest_futures_trades.csv
+            aitrader_work/backtest_futures_summary.json
+          if-no-files-found: warn
+          retention-days: 30
