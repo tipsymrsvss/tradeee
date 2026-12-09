@@ -1,29 +1,29 @@
-
 """Lightweight crypto-news risk overlay using public RSS feeds.
 
-No API key is required. Sentiment is a transparent keyword heuristic, not an
-LLM or a verified financial-news classifier.
-
-If feeds fail, the scanner degrades to neutral news assessment and records
-the failure. Missing news data is never treated as proof that the market is safe.
+Sentiment is a transparent keyword heuristic, not an AI classifier.
+Historical assessments use first-observed timestamps to reduce look-ahead bias.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import re
 import time
-from datetime import timezone
+import xml.etree.ElementTree as ET
+
 from email.utils import parsedate_to_datetime
 
 import requests
-import xml.etree.ElementTree as ET
 
 
 CACHE_PATH = os.getenv("NEWS_CACHE_PATH", "news_cache.json")
 HISTORY_PATH = os.getenv("NEWS_HISTORY_PATH", "news_history.json")
+
 MAX_HISTORY_ITEMS = 100_000
+MAX_NEWS_AGE_SEC = 48 * 3600
+MAX_RELEVANT_AGE_SEC = 24 * 3600
 
 FEEDS = [
     "https://news.google.com/rss/search?q=cryptocurrency+OR+bitcoin+OR+ethereum&hl=en-US&gl=US&ceid=US:en",
@@ -68,21 +68,53 @@ NEGATIVE = {
     "war": -2,
 }
 
+ALIASES = {
+    "BTC": ("bitcoin",),
+    "ETH": ("ethereum",),
+    "XRP": ("ripple",),
+    "DOGE": ("dogecoin",),
+    "SOL": ("solana",),
+    "BNB": ("binance coin",),
+    "ADA": ("cardano",),
+    "AVAX": ("avalanche",),
+}
+
+MACRO_TERMS = (
+    "federal reserve",
+    "inflation",
+    "interest rate",
+    "crypto market",
+    "cryptocurrency",
+    "bitcoin",
+    "ethereum",
+    "exchange",
+    "sec ",
+    "stablecoin",
+)
+
 
 def _safe_int(value, default=0):
-    """Convert a value to int without allowing malformed cache data to crash."""
     try:
         return int(value)
     except (TypeError, ValueError, OverflowError):
         return default
 
 
+def _safe_float(value, default=0.0):
+    try:
+        result = float(value)
+        return result if math.isfinite(result) else default
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
 def _atomic_write_json(path, data, indent=None):
-    """Write JSON atomically so an interrupted write does not corrupt the file."""
+    """Write JSON atomically."""
     directory = os.path.dirname(os.path.abspath(path))
     os.makedirs(directory, exist_ok=True)
 
     tmp = path + ".tmp"
+
     try:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=indent)
@@ -91,6 +123,7 @@ def _atomic_write_json(path, data, indent=None):
 
         os.replace(tmp, path)
         return True
+
     except Exception:
         try:
             if os.path.exists(tmp):
@@ -101,42 +134,79 @@ def _atomic_write_json(path, data, indent=None):
 
 
 def _read_cache():
-    """Read the short-lived RSS cache, safely handling invalid files."""
+    """Read the short-lived RSS cache safely."""
     try:
         with open(CACHE_PATH, encoding="utf-8") as f:
             data = json.load(f)
 
         if not isinstance(data, dict):
-            print("[WARN] News cache has an invalid format; refreshing it.")
+            print("[WARN] News cache has an invalid format.")
             return {}
 
         items = data.get("items", [])
+
         if not isinstance(items, list):
-            print("[WARN] News cache items are invalid; refreshing it.")
+            print("[WARN] News cache items are invalid.")
             return {}
 
-        data["items"] = [
-            item for item in items
-            if isinstance(item, dict) and item.get("title")
-        ]
+        valid_items = []
+
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+
+            title = str(item.get("title") or "").strip()
+
+            if not title:
+                continue
+
+            valid_items.append({
+                "title": title,
+                "url": str(item.get("url") or ""),
+                "published": _safe_int(item.get("published"), 0),
+                "score": _safe_int(item.get("score"), 0),
+            })
+
+        data["items"] = valid_items
         data["fetched_at"] = _safe_int(data.get("fetched_at"), 0)
+        data["status"] = str(data.get("status", "cached"))
+
         return data
 
     except FileNotFoundError:
         return {}
+
     except (OSError, json.JSONDecodeError) as exc:
-        print(f"[WARN] Could not read news cache; refreshing it: {exc}")
+        print(f"[WARN] Could not read news cache: {exc}")
         return {}
 
 
 def _write_cache(data):
-    """Save the RSS cache without making cache failure fatal to scanning."""
+    """Cache failures must not stop market scanning."""
     try:
         _atomic_write_json(CACHE_PATH, data, indent=2)
         return True
+
     except Exception as exc:
         print(f"[WARN] Could not save news cache: {exc}")
         return False
+
+
+def _contains_term(text, term):
+    """Match a complete word or phrase instead of arbitrary substrings."""
+    text = str(text or "").lower().strip()
+    term = str(term or "").lower().strip()
+
+    if not text or not term:
+        return False
+
+    pattern = (
+        r"(?<![a-z0-9])"
+        + re.escape(term)
+        + r"(?![a-z0-9])"
+    )
+
+    return re.search(pattern, text) is not None
 
 
 def _sentiment(text):
@@ -146,20 +216,29 @@ def _sentiment(text):
     score = sum(
         weight
         for word, weight in POSITIVE.items()
-        if word in text
+        if _contains_term(text, word)
     )
+
     score += sum(
         weight
         for word, weight in NEGATIVE.items()
-        if word in text
+        if _contains_term(text, word)
     )
 
     return max(-5, min(5, score))
 
 
+def _news_identity(title, url):
+    raw = (str(title) + str(url)).encode("utf-8")
+    return hashlib.sha1(raw).hexdigest()
+
+
 def _archive_snapshot(items, available_at=None):
-    """Persist when each headline first became observable to this bot."""
-    available_at = _safe_int(available_at, int(time.time())) or int(time.time())
+    """Save the first time each headline became observable to this bot."""
+    available_at = (
+        _safe_int(available_at, int(time.time()))
+        or int(time.time())
+    )
 
     try:
         try:
@@ -168,8 +247,8 @@ def _archive_snapshot(items, available_at=None):
 
             if not isinstance(history, list):
                 print(
-                    "[WARN] Existing news archive has an invalid format; "
-                    "preserving it."
+                    "[WARN] News archive has an invalid format; "
+                    "preserving existing file."
                 )
                 return
 
@@ -178,8 +257,8 @@ def _archive_snapshot(items, available_at=None):
 
         except (OSError, json.JSONDecodeError) as exc:
             print(
-                "[WARN] Existing news archive is unreadable; "
-                f"preserving it: {exc}"
+                "[WARN] News archive is unreadable; "
+                f"preserving existing file: {exc}"
             )
             return
 
@@ -199,14 +278,16 @@ def _archive_snapshot(items, available_at=None):
             if not title:
                 continue
 
-            identity = hashlib.sha1(
-                (title + url).encode("utf-8")
-            ).hexdigest()
+            identity = _news_identity(title, url)
 
             if identity in known:
                 continue
 
-            published = _safe_int(item.get("published"), available_at)
+            published = _safe_int(
+                item.get("published"),
+                available_at,
+            )
+
             score = _safe_int(item.get("score"), 0)
 
             history.append({
@@ -217,17 +298,23 @@ def _archive_snapshot(items, available_at=None):
                 "url": url,
                 "score": score,
             })
+
             known.add(identity)
 
+        history = [
+            item for item in history
+            if isinstance(item, dict) and item.get("id")
+        ]
+
         history.sort(
-            key=lambda item: (
-                _safe_int(item.get("available_at"), 0)
-                if isinstance(item, dict)
-                else 0
+            key=lambda item: _safe_int(
+                item.get("available_at"),
+                0,
             )
         )
 
         history = history[-MAX_HISTORY_ITEMS:]
+
         _atomic_write_json(HISTORY_PATH, history)
 
     except Exception as exc:
@@ -235,7 +322,7 @@ def _archive_snapshot(items, available_at=None):
 
 
 def load_news_history(path=None):
-    """Load the historical archive used by time-aware backtests."""
+    """Load historical news for time-aware backtests."""
     path = path or HISTORY_PATH
 
     try:
@@ -248,19 +335,27 @@ def load_news_history(path=None):
 
         return [
             item for item in data
-            if isinstance(item, dict) and item.get("title")
+            if isinstance(item, dict)
+            and item.get("title")
         ]
 
     except FileNotFoundError:
         return []
+
     except (OSError, json.JSONDecodeError) as exc:
         print(f"[WARN] Could not load news history: {exc}")
         return []
 
 
 def fetch_news(force=False, max_age_sec=600):
-    """Fetch recent RSS headlines, use cache when fresh, and archive observations."""
+    """Fetch RSS headlines, use a fresh cache, and archive observations."""
     now = int(time.time())
+
+    max_age_sec = max(
+        0,
+        _safe_int(max_age_sec, 600),
+    )
+
     cache = _read_cache()
 
     fetched_at = _safe_int(cache.get("fetched_at"), 0)
@@ -279,7 +374,10 @@ def fetch_news(force=False, max_age_sec=600):
     errors = []
 
     headers = {
-        "User-Agent": "Mozilla/5.0 (compatible; MarketResearchBot/1.0)"
+        "User-Agent": (
+            "Mozilla/5.0 "
+            "(compatible; MarketResearchBot/1.0)"
+        )
     }
 
     for url in FEEDS:
@@ -289,14 +387,23 @@ def fetch_news(force=False, max_age_sec=600):
                 headers=headers,
                 timeout=12,
             )
+
             response.raise_for_status()
 
             root = ET.fromstring(response.content)
 
             for node in root.findall(".//item"):
-                title = (node.findtext("title") or "").strip()
-                link = (node.findtext("link") or "").strip()
-                pub = (node.findtext("pubDate") or "").strip()
+                title = (
+                    node.findtext("title") or ""
+                ).strip()
+
+                link = (
+                    node.findtext("link") or ""
+                ).strip()
+
+                pub = (
+                    node.findtext("pubDate") or ""
+                ).strip()
 
                 if not title:
                     continue
@@ -307,17 +414,20 @@ def fetch_news(force=False, max_age_sec=600):
                         if pub
                         else now
                     )
-                except (TypeError, ValueError, OverflowError):
+                except (
+                    TypeError,
+                    ValueError,
+                    OverflowError,
+                ):
                     published = now
 
-                # Do not use old stories as current market catalysts.
                 age = now - published
-                if age < 0 or age > 48 * 3600:
+
+                # Ignore future-dated and stale articles.
+                if age < 0 or age > MAX_NEWS_AGE_SEC:
                     continue
 
-                identity = hashlib.sha1(
-                    (title + link).encode("utf-8")
-                ).hexdigest()
+                identity = _news_identity(title, link)
 
                 items[identity] = {
                     "title": title,
@@ -353,7 +463,8 @@ def fetch_news(force=False, max_age_sec=600):
 
     if errors:
         print(
-            f"[WARN] News feed errors: {len(errors)} feed(s) failed."
+            f"[WARN] News feed errors: "
+            f"{len(errors)} feed(s) failed."
         )
 
     return result, status
@@ -366,7 +477,7 @@ def _assess_items(
     as_of=None,
     archived=False,
 ):
-    """Assess relevant headlines, optionally enforcing historical availability."""
+    """Assess relevant headlines with optional historical time filtering."""
     if not enabled:
         return {
             "band": "disabled",
@@ -376,77 +487,80 @@ def _assess_items(
             "headlines": [],
         }
 
-    base = str(symbol).split("/")[0].split(":")[0].upper()
+    if not isinstance(news_items, list):
+        news_items = []
 
-    aliases = {
-        "BTC": "bitcoin",
-        "ETH": "ethereum",
-        "XRP": "ripple",
-        "DOGE": "dogecoin",
-        "SOL": "solana",
-        "BNB": "binance coin",
-        "ADA": "cardano",
-        "AVAX": "avalanche",
-    }
-
-    terms = {
-        base.lower(),
-        aliases.get(base, ""),
-    }
-
-    # Broad market headlines can affect more than one symbol.
-    macro_terms = (
-        "federal reserve",
-        "inflation",
-        "interest rate",
-        "crypto market",
-        "cryptocurrency",
-        "bitcoin",
-        "ethereum",
-        "exchange",
-        "sec ",
-        "stablecoin",
+    base = (
+        str(symbol)
+        .split("/")[0]
+        .split(":")[0]
+        .upper()
     )
+
+    terms = [base.lower()]
+    terms.extend(ALIASES.get(base, ()))
+
+    cutoff = _safe_int(as_of, int(time.time()))
 
     matched = []
-    cutoff = _safe_int(
-        as_of,
-        int(time.time()),
-    )
 
     for item in news_items:
         if not isinstance(item, dict):
             continue
 
-        published = _safe_int(item.get("published"), cutoff)
-        available_at = _safe_int(item.get("available_at"), 0)
+        title = str(item.get("title") or "").strip()
 
-        # Historical backtests may only use information observable at
-        # the simulated signal time.
+        if not title:
+            continue
+
+        published = _safe_int(
+            item.get("published"),
+            cutoff,
+        )
+
+        available_at = _safe_int(
+            item.get("available_at"),
+            0,
+        )
+
+        # Backtests must not see headlines before they were observable.
         if archived:
-            if available_at > cutoff or published > cutoff:
+            if available_at <= 0:
                 continue
 
-        title = str(item.get("title") or "")
+            if available_at > cutoff:
+                continue
+
+            if published > cutoff:
+                continue
+
+        age = cutoff - published
+
+        if age < 0 or age > MAX_RELEVANT_AGE_SEC:
+            continue
+
         low = title.lower()
 
-        # Correct word-boundary matching: \b, not the literal characters \\b.
         symbol_match = any(
-            term and re.search(
-                r"\b" + re.escape(term) + r"\b",
-                low,
-            )
+            _contains_term(low, term)
             for term in terms
         )
 
-        macro_match = any(term in low for term in macro_terms)
-        relevant = symbol_match or macro_match
+        macro_match = any(
+            term in low
+            for term in MACRO_TERMS
+        )
 
-        if relevant and 0 <= cutoff - published <= 24 * 3600:
-            matched.append(item)
+        if not (symbol_match or macro_match):
+            continue
+
+        matched.append(item)
 
     matched.sort(
-        key=lambda item: _safe_int(item.get("published"), 0),
+        key=lambda item: _safe_int(
+            item.get("published"),
+            0,
+        ),
         reverse=True,
     )
 
@@ -455,12 +569,12 @@ def _assess_items(
         for item in matched[:20]
     )
 
+    score = max(-10, min(10, score))
+
     severe = any(
         _safe_int(item.get("score"), 0) <= -4
         for item in matched
     )
-
-    score = max(-10, min(10, score))
 
     if score <= -5:
         band = "strong_negative"
@@ -492,7 +606,12 @@ def assess_symbol(symbol, news_items, enabled=True):
     )
 
 
-def assess_symbol_at(symbol, archived_items, timestamp, enabled=True):
+def assess_symbol_at(
+    symbol,
+    archived_items,
+    timestamp,
+    enabled=True,
+):
     """Assess only news observable at a historical timestamp."""
     return _assess_items(
         symbol,
@@ -504,9 +623,18 @@ def assess_symbol_at(symbol, archived_items, timestamp, enabled=True):
 
 
 def apply_news_overlay(signal, assessment, cfg):
-    """Adjust an existing signal or reject it; news cannot create a signal."""
+    """Adjust an existing signal or reject it; never create a new signal."""
+    if not isinstance(signal, dict):
+        return None
+
+    if not isinstance(cfg, dict):
+        cfg = {}
+
+    if not isinstance(assessment, dict):
+        assessment = {}
+
     if not cfg.get("enabled", True):
-        return signal
+        return dict(signal)
 
     if (
         assessment.get("block")
@@ -516,61 +644,127 @@ def apply_news_overlay(signal, assessment, cfg):
 
     out = dict(signal)
 
-    try:
-        score = float(out.get("confidence_score", 0))
-    except (TypeError, ValueError):
-        score = 0.0
-
-    news_score = _safe_int(assessment.get("score"), 0)
-
-    adjustment = max(
-        -8,
-        min(
-            4,
-            news_score * float(cfg.get("score_weight", 1.0)),
-        ),
+    score = _safe_float(
+        out.get("confidence_score"),
+        0.0,
     )
 
-    score = max(0.0, min(100.0, score + adjustment))
+    news_score = _safe_int(
+        assessment.get("score"),
+        0,
+    )
+
+    score_weight = _safe_float(
+        cfg.get("score_weight", 1.0),
+        1.0,
+    )
+
+    adjustment = max(
+        -8.0,
+        min(4.0, news_score * score_weight),
+    )
+
+    score = max(
+        0.0,
+        min(100.0, score + adjustment),
+    )
 
     out["confidence_score"] = round(score, 1)
-    out["news_sentiment_band"] = assessment.get("band", "neutral")
+    out["news_sentiment_band"] = assessment.get(
+        "band",
+        "neutral",
+    )
     out["news_sentiment_score"] = news_score
-    out["news_headlines"] = assessment.get("headlines", [])
-    out["news_count"] = _safe_int(assessment.get("count"), 0)
+    out["news_headlines"] = assessment.get(
+        "headlines",
+        [],
+    )
+    out["news_count"] = _safe_int(
+        assessment.get("count"),
+        0,
+    )
 
-    high_min = float(cfg.get("high_score", 80))
-    limited_min = float(cfg.get("limited_score", 70))
+    high_min = _safe_float(
+        cfg.get("high_score", 80),
+        80.0,
+    )
+
+    limited_min = _safe_float(
+        cfg.get("limited_score", 70),
+        70.0,
+    )
+
+    if limited_min > high_min:
+        limited_min = high_min
 
     if score < limited_min:
         return None
 
-    out["quality"] = "HIGH" if score >= high_min else "LIMITED"
+    quality = (
+        "HIGH"
+        if score >= high_min
+        else "LIMITED"
+    )
 
-    if out["quality"] == "HIGH":
-        out["suggested_risk_multiplier"] = 1.0
-    else:
-        current_multiplier = float(
-            out.get("suggested_risk_multiplier", 0.25)
+    out["quality"] = quality
+
+    # Never increase an existing strategy risk reduction.
+    current_multiplier = _safe_float(
+        out.get("suggested_risk_multiplier", 1.0),
+        1.0,
+    )
+
+    current_multiplier = max(
+        0.0,
+        min(1.0, current_multiplier),
+    )
+
+    if quality == "LIMITED":
+        limited_multiplier = _safe_float(
+            cfg.get("limited_risk_multiplier", 0.25),
+            0.25,
         )
-        limited_multiplier = float(
-            cfg.get("limited_risk_multiplier", 0.25)
+
+        limited_multiplier = max(
+            0.0,
+            min(1.0, limited_multiplier),
         )
-        out["suggested_risk_multiplier"] = min(
+
+        current_multiplier = min(
             current_multiplier,
             limited_multiplier,
         )
 
     if news_score < 0:
-        out["suggested_risk_multiplier"] *= float(
-            cfg.get("negative_news_risk_multiplier", 0.5)
+        negative_multiplier = _safe_float(
+            cfg.get("negative_news_risk_multiplier", 0.5),
+            0.5,
         )
 
+        negative_multiplier = max(
+            0.0,
+            min(1.0, negative_multiplier),
+        )
+
+        current_multiplier *= negative_multiplier
+
+    out["suggested_risk_multiplier"] = round(
+        current_multiplier,
+        4,
+    )
+
+    reason = str(out.get("reason", "")).strip()
+
+    news_reason = (
+        f"News: {assessment.get('band', 'neutral')} "
+        f"({news_score:+d}, "
+        f"{_safe_int(assessment.get('count'), 0)} headlines)"
+    )
+
     out["reason"] = (
-        str(out.get("reason", ""))
-        + f" | News: {assessment.get('band', 'neutral')} "
-        + f"({news_score:+d}, "
-        + f"{_safe_int(assessment.get('count'), 0)} headlines)"
+        f"{reason} | {news_reason}"
+        if reason
+        else news_reason
     )
 
     return out
