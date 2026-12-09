@@ -2,7 +2,7 @@ exchange:
   id: kucoinfutures
   quote: USDT
   only_swap: true
-  min_quote_volume_24h: 5000000   # فقط کوین‌های با نقدشوندگی بالا (بالای ۵ میلیون)
+  min_quote_volume_24h: 5000000
   max_symbols: 150
   blacklist: []
   concurrency: 5
@@ -18,9 +18,9 @@ scanner:
   htf_limit: 120
   state_file: seen_signals_futures.json
   send_heartbeat: true
-  cooldown_bars: 16              # 🔥 هر ۴ ساعت یکبار برای هر کوین (جلوگیری از اسپم)
-  max_high_signals_per_run: 3    # حداکثر ۳ سیگنال در هر اسکن
-  max_limited_signals_per_run: 0 # صفر کردن سیگنال‌های LIMITED
+  cooldown_bars: 12              # 🔥 از ۱۶ به ۱۲ کاهش یافت (هر ۳ ساعت یکبار)
+  max_high_signals_per_run: 5    # 🔥 از ۳ به ۵ افزایش یافت (اجازه سیگنال بیشتر)
+  max_limited_signals_per_run: 0 
   log_errors_to_telegram: true
   strategies:
     - name: ai_market_analyst_v1
@@ -34,18 +34,18 @@ scanner:
         vol_period: 20
         swing_lookback: 12
         market_type: FUTURES
-        min_score: 85              # 🔥 فقط سیگنال‌های با امتیاز ۸۵ به بالا
-        limited_min_score: 85      # حذف کامل LIMITED
+        min_score: 82              # 🔥 از ۸۵ به ۸۲ کاهش یافت
+        limited_min_score: 82      
         min_atr_pct: 0.20
         max_atr_pct: 1.80
-        min_vol_ratio: 1.5         # 🔥 حجم باید حداقل ۱.۵ برابر میانگین باشه
+        min_vol_ratio: 1.3         # 🔥 از ۱.۵ به ۱.۳ کاهش یافت
         max_vol_ratio: 4.0
-        min_adx: 28                # 🔥 فقط روندهای قوی (ADX > 28)
+        min_adx: 25                # 🔥 از ۲۸ به ۲۵ کاهش یافت
         adx_period: 14
         max_candle_atr: 2.0
         limited_risk_multiplier: 0.25
-        sl_atr_mult: 1.8           # حد ضرر کمی بازتر
-        target_rr: 2.5             # 🔥 نسبت سود به ضرر بالاتر (۱ به ۲.۵)
+        sl_atr_mult: 1.8
+        target_rr: 2.5
         max_stop_atr: 3.0
         high_vol_atr_pct: 1.2
 
@@ -62,7 +62,7 @@ news:
   enabled: true
   block_severe_negative: true
   score_weight: 1.0
-  high_score: 85
-  limited_score: 85
+  high_score: 82
+  limited_score: 82
   limited_risk_multiplier: 0.25
   negative_news_risk_multiplier: 0.5
