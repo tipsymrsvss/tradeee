@@ -4,15 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       config_file:
-        description: "Config file (e.g. config_spot.yaml, config_futures.yaml, config_macro.yaml)"
+        description: "Config file (e.g. config_spot.yaml, config_futures.yaml, config_macro_spot.yaml)"
         required: true
         type: string
-        default: "config_macro.yaml"
+        default: "config_futures.yaml"
       output_name:
-        description: "Output file prefix (e.g. backtest_macro)"
+        description: "Output file prefix (e.g. backtest_futures)"
         required: true
         type: string
-        default: "backtest_macro"
+        default: "backtest_futures"
       symbols:
         description: "Optional space-separated CCXT symbols (leave empty for Top N)"
         required: false
@@ -24,10 +24,10 @@ on:
         type: number
         default: 150
       days:
-        description: "Historical period in days (use 90+ for 4h timeframe)"
+        description: "Historical period in days"
         required: true
         type: number
-        default: 90
+        default: 30
       capital:
         description: "Starting simulated capital"
         required: true
