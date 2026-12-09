@@ -1,0 +1,151 @@
+name: Hourly Top-100 Spot and Futures Backtest and Learning Review
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Historical window for this self-review"
+        required: true
+        type: choice
+        options: ["30", "90", "180"]
+        default: "30"
+      capital:
+        description: "Starting simulated capital per market-type report"
+        required: true
+        type: number
+        default: 20
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hourly-all-market-self-review
+  cancel-in-progress: false
+
+jobs:
+  self-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    defaults:
+      run:
+        working-directory: aitrader_work
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Restore incremental market-data cache
+        uses: actions/cache@v4
+        with:
+          path: aitrader_work/market_data_cache.sqlite
+          key: market-data-${{ runner.os }}-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            market-data-${{ runner.os }}-${{ github.ref_name }}-
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: aitrader_work/requirements.txt
+      - name: Install dependencies
+        id: install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Backtest top 100 spot markets
+        id: spot
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          DAYS: ${{ inputs.days || '30' }}
+          CAPITAL: ${{ inputs.capital || 20 }}
+        run: |
+          python backtest.py --top 100 --days "$DAYS" --capital "$CAPITAL" --risk 0.01 \
+            --max-open-positions 10 --max-portfolio-risk 0.05 \
+            --config config_spot.yaml --output hourly_spot
+      - name: Backtest top 100 futures markets
+        id: futures
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          DAYS: ${{ inputs.days || '30' }}
+          CAPITAL: ${{ inputs.capital || 20 }}
+        run: |
+          python backtest.py --top 100 --days "$DAYS" --capital "$CAPITAL" --risk 0.01 \
+            --max-open-positions 10 --max-portfolio-risk 0.05 \
+            --config config_futures.yaml --output hourly_futures
+      - name: Verify both backtest outputs
+        id: verify
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, sys
+          root = "."
+          required = [
+              "hourly_spot_trades.csv", "hourly_spot_summary.json",
+              "hourly_futures_trades.csv", "hourly_futures_summary.json",
+          ]
+          errors = [p for p in required if not os.path.isfile(p) or os.path.getsize(p) == 0]
+          for name in ("hourly_spot_summary.json", "hourly_futures_summary.json"):
+              if os.path.isfile(name):
+                  try:
+                      data = json.load(open(name, encoding="utf-8"))
+                      if int(data.get("symbols_scanned", 0)) <= 0:
+                          errors.append(name + " (zero symbols scanned)")
+                      coverage = float(data.get("history_coverage_pct", 0))
+                      if coverage < 80:
+                          errors.append(name + f" (history coverage only {coverage:.1f}%, minimum 80%)")
+                  except Exception as exc:
+                      errors.append(name + " (invalid JSON: " + str(exc) + ")")
+          complete = not errors
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write("complete=" + ("true" if complete else "false") + "\n")
+          if errors:
+              print("Backtest outputs incomplete:", ", ".join(errors))
+          else:
+              print("Both market-type reports verified.")
+          PY
+      - name: Analyze results and update learning memory
+        id: learn
+        if: ${{ steps.verify.outputs.complete == 'true' && steps.spot.outcome == 'success' && steps.futures.outcome == 'success' }}
+        run: |
+          python learn_from_backtest.py --trades hourly_spot_trades.csv hourly_futures_trades.csv
+      - name: Record incomplete run without learning from it
+        if: ${{ steps.verify.outputs.complete != 'true' }}
+        run: |
+          printf '# گزارش اجرای ناقص\n\nحداقل یکی از بک‌تست‌های اسپات یا فیوچرز کامل نشده است. حافظه یادگیری به‌روزرسانی نشد.\n' > hourly_learning_report.md
+      - name: Persist learning memory
+        if: ${{ always() && steps.verify.outputs.complete == 'true' && steps.learn.outcome == 'success' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add learning_memory.json hourly_learning_report.md
+          if git diff --cached --quiet; then
+            echo "No learning-memory changes to commit."
+          else
+            git commit -m "chore: update hourly backtest learning memory [skip ci]"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: Fail workflow if any required backtest failed
+        if: always()
+        run: |
+          if [[ "${{ steps.install.outcome }}" != "success" || "${{ steps.spot.outcome }}" != "success" || "${{ steps.futures.outcome }}" != "success" || "${{ steps.verify.outputs.complete }}" != "true" ]]; then
+            echo "One or more backtests failed; learning was not updated from incomplete data."
+            exit 1
+          fi
+      - name: Upload hourly reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hourly-self-review-${{ inputs.days || '30' }}d
+          path: |
+            aitrader_work/hourly_spot_trades.csv
+            aitrader_work/hourly_spot_summary.json
+            aitrader_work/hourly_futures_trades.csv
+            aitrader_work/hourly_futures_summary.json
+            aitrader_work/hourly_learning_report.md
+            aitrader_work/learning_memory.json
+            aitrader_work/market_data_cache.sqlite
+          if-no-files-found: warn
+          retention-days: 60
