@@ -1,19 +1,20 @@
+
 name: Python Tests
 
 on:
   push:
     branches: [main, master]
     paths:
-      - "**.py"
-      - "tests/**"
-      - "requirements.txt"
+      - "aitrader_work/**/*.py"
+      - "aitrader_work/tests/**"
+      - "aitrader_work/requirements.txt"
       - ".github/workflows/tests.yml"
   pull_request:
     branches: [main, master]
     paths:
-      - "**.py"
-      - "tests/**"
-      - "requirements.txt"
+      - "aitrader_work/**/*.py"
+      - "aitrader_work/tests/**"
+      - "aitrader_work/requirements.txt"
       - ".github/workflows/tests.yml"
   workflow_dispatch:
 
@@ -26,6 +27,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
+    defaults:
+      run:
+        working-directory: aitrader_work
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -35,6 +40,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: aitrader_work/requirements.txt
 
       - name: Install dependencies
         run: |
@@ -43,7 +49,8 @@ jobs:
           pip install pytest
 
       - name: Compile Python files
-        run: python -m py_compile scanner.py registry.py backtest.py learn_from_backtest.py news_analysis.py
+        run: |
+          python -m py_compile scanner.py registry.py backtest.py learn_from_backtest.py
 
       - name: Run tests
-        run: python -m pytest -q
+        run: python -m pytest -q tests
