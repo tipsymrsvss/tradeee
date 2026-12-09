@@ -1,0 +1,12 @@
+{
+  "patterns": {},
+  "updated_at": "2026-12-09T14:18:11.253545+00:00",
+  "seen_trade_ids": [],
+  "latest_run": {
+    "trades_in_reports": 0,
+    "new_unique_trades": 0,
+    "wins": 0,
+    "losses": 0,
+    "market_types": []
+  }
+}
