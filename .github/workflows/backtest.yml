@@ -4,38 +4,53 @@ name: Historical Backtest
 on:
   workflow_dispatch:
     inputs:
+      market:
+        description: "Market type"
+        required: true
+        type: choice
+        options:
+          - spot
+          - futures
+        default: futures
+
       symbols:
-        description: "Optional space-separated CCXT symbols, e.g. BTC/USDT:USDT ETH/USDT:USDT"
+        description: "Optional space-separated CCXT symbols"
         required: false
         type: string
         default: ""
+
       top:
-        description: "Top liquid markets to test when symbols is empty"
+        description: "Top liquid markets when symbols is empty"
         required: true
         type: number
-        default: 10
+        default: 100
+
       days:
         description: "Historical period in days"
         required: true
         type: number
-        default: 365
+        default: 30
+
       capital:
         description: "Starting simulated capital"
         required: true
         type: number
         default: 20
+
       risk:
-        description: "Equity risk fraction per trade (0.01 = 1%)"
+        description: "Equity risk fraction per trade"
         required: true
         type: string
         default: "0.01"
+
       fee:
-        description: "Taker fee per side (0.0006 = 0.06%)"
+        description: "Taker fee per side"
         required: true
         type: string
         default: "0.0006"
+
       slippage:
-        description: "Adverse slippage per fill (0.0002 = 0.02%)"
+        description: "Adverse slippage per fill"
         required: true
         type: string
         default: "0.0002"
@@ -47,7 +62,7 @@ jobs:
   backtest:
     name: Run historical backtest
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
 
     defaults:
       run:
@@ -69,8 +84,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run backtest
+      - name: Run historical backtest
         env:
+          MARKET: ${{ inputs.market }}
           SYMBOLS: ${{ inputs.symbols }}
           TOP: ${{ inputs.top }}
           DAYS: ${{ inputs.days }}
@@ -79,24 +95,36 @@ jobs:
           FEE: ${{ inputs.fee }}
           SLIPPAGE: ${{ inputs.slippage }}
         run: |
+          if [[ "$MARKET" == "spot" ]]; then
+            CONFIG="config_spot.yaml"
+            OUTPUT="backtest_spot"
+          else
+            CONFIG="config_futures.yaml"
+            OUTPUT="backtest_futures"
+          fi
+
           if [[ -n "$SYMBOLS" ]]; then
             read -r -a symbol_array <<< "$SYMBOLS"
             python backtest.py --symbols "${symbol_array[@]}" \
               --days "$DAYS" --capital "$CAPITAL" --risk "$RISK" \
-              --fee "$FEE" --slippage "$SLIPPAGE"
+              --fee "$FEE" --slippage "$SLIPPAGE" \
+              --config "$CONFIG" --output "$OUTPUT"
           else
             python backtest.py --top "$TOP" --days "$DAYS" \
               --capital "$CAPITAL" --risk "$RISK" \
-              --fee "$FEE" --slippage "$SLIPPAGE"
+              --fee "$FEE" --slippage "$SLIPPAGE" \
+              --config "$CONFIG" --output "$OUTPUT"
           fi
 
       - name: Upload backtest reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: backtest-reports
+          name: historical-backtest-${{ inputs.market }}-${{ inputs.days }}d
           path: |
-            aitrader_work/backtest_results_trades.csv
-            aitrader_work/backtest_results_summary.json
+            aitrader_work/backtest_spot_trades.csv
+            aitrader_work/backtest_spot_summary.json
+            aitrader_work/backtest_futures_trades.csv
+            aitrader_work/backtest_futures_summary.json
           if-no-files-found: warn
           retention-days: 30
