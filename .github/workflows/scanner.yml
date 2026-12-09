@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: aitrader_work
+        working-directory: tradeee-main/aitrader_work
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -29,7 +29,7 @@ jobs:
       - name: Restore news cache
         uses: actions/cache@v4
         with:
-          path: aitrader_work/news_cache.json
+          path: tradeee-main/aitrader_work/news_cache.json
           key: news-cache-${{ runner.os }}-${{ github.run_id }}
           restore-keys: news-cache-${{ runner.os }}-
       - name: Set up Python
@@ -37,7 +37,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: aitrader_work/requirements.txt
+          cache-dependency-path: tradeee-main/aitrader_work/requirements.txt
       - name: Install dependencies
         id: install
         run: |
