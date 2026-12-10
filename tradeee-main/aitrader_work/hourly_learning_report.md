@@ -1,8 +1,8 @@
 # گزارش یادگیری و خودارزیابی ربات
 
-زمان به‌روزرسانی: 2026-12-10T10:17:49.627580+00:00
-معاملات موجود در گزارش‌ها: 239 | معاملات جدید و یکتا: 9
-برد جدید: 2 | باخت جدید: 7
+زمان به‌روزرسانی: 2026-12-10T12:04:12.892620+00:00
+معاملات موجود در گزارش‌ها: 231 | معاملات جدید و یکتا: 3
+برد جدید: 2 | باخت جدید: 1
 بازارها: FUTURES, SPOT
 معاملات ردشده توسط محدودیت پرتفوی از آمار یادگیری حذف شدند.
 
@@ -20,18 +20,18 @@
 - `rsi=60-70` — 284 معامله، برد 29.6%، باخت 200، میانگین -0.216R
 - `market=SPOT` — 549 معامله، برد 30.2%، باخت 383، میانگین -0.185R
 - `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:HIGH|news:unknown` — 43 معامله، برد 30.2%، باخت 30، میانگین -0.182R
-- `side=LONG` — 1004 معامله، برد 30.4%، باخت 699، میانگین -0.177R
+- `side=LONG` — 1006 معامله، برد 30.4%، باخت 700، میانگین -0.176R
+- `context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:NORMAL|news:unknown` — 102 معامله، برد 33.3%، باخت 68، میانگین -0.167R
 - `context=market:SPOT|side:LONG|trend:SIDEWAYS|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown` — 61 معامله، برد 31.1%، باخت 42، میانگین -0.160R
-- `context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:NORMAL|news:unknown` — 101 معامله، برد 33.7%، باخت 67، میانگین -0.158R
 - `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown` — 28 معامله، برد 28.6%، باخت 20، میانگین -0.148R
-- `trend=UPTREND` — 699 معامله، برد 31.5%، باخت 479، میانگین -0.143R
+- `trend=UPTREND` — 701 معامله، برد 31.5%، باخت 480، میانگین -0.141R
 - `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:NORMAL|news:unknown` — 60 معامله، برد 31.7%، باخت 41، میانگین -0.135R
 - `context=market:FUTURES|side:LONG|trend:SIDEWAYS|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown` — 43 معامله، برد 30.2%، باخت 30، میانگین -0.104R
-- `rsi=70+` — 406 معامله، برد 33.0%، باخت 272، میانگین -0.104R
+- `rsi=70+` — 408 معامله، برد 33.1%، باخت 273، میانگین -0.100R
 
 ## الگوهای تاریخی موفق
 
-- `context=market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:NORMAL_VOL|rsi:30-40|volume:NORMAL|news:unknown` — 74 معامله، برد 56.8%، میانگین 0.748R
+- `context=market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:NORMAL_VOL|rsi:30-40|volume:NORMAL|news:unknown` — 75 معامله، برد 57.3%، میانگین 0.768R
 
 ## فرضیه‌های قابل آزمایش
 
