@@ -1,12 +1,22 @@
 {
   "seen": [
+    "BNB/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
+    "BTC/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
+    "ETH/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
     "HANA/USDT:USDT:15m:ai_market_analyst_v1:1796789700000:LONG",
     "HYPE/USDT:USDT:15m:ai_market_analyst_v1:1796814000000:LONG",
-    "TRUMP/USDT:USDT:15m:ai_market_analyst_v1:1796814000000:SHORT"
+    "LINK/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
+    "TRUMP/USDT:USDT:15m:ai_market_analyst_v1:1796814000000:SHORT",
+    "XRP/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG"
   ],
   "last_fire": {
     "HANA/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1796789700000,
     "TRUMP/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796814000000,
-    "HYPE/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1796814000000
+    "HYPE/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1796814000000,
+    "XRP/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1796820300000,
+    "ETH/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1796820300000,
+    "LINK/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1796820300000,
+    "BTC/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1796820300000,
+    "BNB/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1796820300000
   }
 }
