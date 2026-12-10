@@ -1,8 +1,8 @@
 # گزارش یادگیری و خودارزیابی ربات
 
-زمان به‌روزرسانی: 2026-12-10T17:49:05.732054+00:00
-معاملات موجود در گزارش‌ها: 232 | معاملات جدید و یکتا: 3
-برد جدید: 1 | باخت جدید: 2
+زمان به‌روزرسانی: 2026-12-10T19:36:51.060951+00:00
+معاملات موجود در گزارش‌ها: 238 | معاملات جدید و یکتا: 11
+برد جدید: 3 | باخت جدید: 8
 بازارها: FUTURES, SPOT
 معاملات ردشده توسط محدودیت پرتفوی از آمار یادگیری حذف شدند.
 
@@ -14,16 +14,16 @@
 - `context=market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:NORMAL_VOL|rsi:40-50|volume:NORMAL|news:unknown` — 24 معامله، برد 25.0%، باخت 18، میانگین -0.340R
 - `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:HIGH|news:unknown` — 68 معامله، برد 26.5%، باخت 50، میانگین -0.310R
 - `context=market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:LOW_VOL|rsi:<30|volume:NORMAL|news:unknown` — 24 معامله، برد 29.2%، باخت 17، میانگین -0.268R
-- `volatility=LOW_VOL` — 287 معامله، برد 28.9%، باخت 204، میانگین -0.261R
+- `volatility=LOW_VOL` — 288 معامله، برد 28.8%، باخت 205، میانگین -0.264R
+- `rsi=50-60` — 313 معامله، برد 27.2%، باخت 228، میانگین -0.256R
 - `context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:NORMAL|news:unknown` — 57 معامله، برد 28.1%، باخت 41، میانگین -0.253R
-- `rsi=50-60` — 312 معامله، برد 27.2%، باخت 227، میانگین -0.253R
-- `rsi=60-70` — 285 معامله، برد 29.5%، باخت 201، میانگین -0.219R
+- `rsi=60-70` — 286 معامله، برد 29.4%، باخت 202، میانگین -0.222R
 - `market=SPOT` — 553 معامله، برد 30.0%، باخت 387، میانگین -0.192R
-- `side=LONG` — 1017 معامله، برد 30.1%، باخت 711، میانگین -0.186R
+- `side=LONG` — 1019 معامله، برد 30.0%، باخت 713، میانگین -0.187R
 - `context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:NORMAL|news:unknown` — 104 معامله، برد 32.7%، باخت 70، میانگین -0.184R
 - `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:HIGH|news:unknown` — 43 معامله، برد 30.2%، باخت 30، میانگین -0.182R
 - `context=market:SPOT|side:LONG|trend:SIDEWAYS|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown` — 61 معامله، برد 31.1%، باخت 42، میانگین -0.160R
-- `trend=UPTREND` — 710 معامله، برد 31.1%، باخت 489، میانگین -0.153R
+- `trend=UPTREND` — 711 معامله، برد 31.1%، باخت 490، میانگین -0.154R
 - `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown` — 28 معامله، برد 28.6%، باخت 20، میانگین -0.148R
 - `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:NORMAL|news:unknown` — 60 معامله، برد 31.7%، باخت 41، میانگین -0.135R
 - `rsi=70+` — 416 معامله، برد 32.5%، باخت 281، میانگین -0.119R
@@ -41,10 +41,10 @@
 - در شرایط `market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:NORMAL_VOL|rsi:40-50|volume:NORMAL|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=24, WR=25.0%, avg=-0.340R).
 - در شرایط `market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:HIGH|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=68, WR=26.5%, avg=-0.310R).
 - در شرایط `market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:LOW_VOL|rsi:<30|volume:NORMAL|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=24, WR=29.2%, avg=-0.268R).
-- اثر `volatility=LOW_VOL` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=287).
+- اثر `volatility=LOW_VOL` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=288).
+- اثر `rsi=50-60` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=313).
 - در شرایط `market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:NORMAL|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=57, WR=28.1%, avg=-0.253R).
-- اثر `rsi=50-60` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=312).
-- اثر `rsi=60-70` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=285).
+- اثر `rsi=60-70` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=286).
 
 ## سیاست انتخاب نسخه
 
