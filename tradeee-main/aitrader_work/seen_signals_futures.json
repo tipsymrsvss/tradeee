@@ -1,5 +1,6 @@
 {
   "seen": [
+    "APE/USDT:USDT:15m:ai_market_analyst_v1:1796826600000:LONG",
     "BNB/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
     "BTC/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
     "ETH/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
@@ -17,6 +18,7 @@
     "ETH/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1796820300000,
     "LINK/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1796820300000,
     "BTC/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1796820300000,
-    "BNB/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1796820300000
+    "BNB/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1796820300000,
+    "APE/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1796826600000
   }
 }
