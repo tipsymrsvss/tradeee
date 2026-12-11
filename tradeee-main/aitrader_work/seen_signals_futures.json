@@ -10,6 +10,7 @@
     "FF/USDT:USDT:15m:ai_market_analyst_v1:1796896800000:SHORT",
     "HANA/USDT:USDT:15m:ai_market_analyst_v1:1796789700000:LONG",
     "HYPE/USDT:USDT:15m:ai_market_analyst_v1:1796814000000:LONG",
+    "INJ/USDT:USDT:15m:ai_market_analyst_v1:1796962500000:SHORT",
     "JUP/USDT:USDT:15m:ai_market_analyst_v1:1796896800000:SHORT",
     "LINK/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
     "PAXG/USDT:USDT:15m:ai_market_analyst_v1:1796946300000:SHORT",
@@ -41,6 +42,7 @@
     "PAXG/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796946300000,
     "RENDER/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796951700000,
     "APT/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796951700000,
-    "VET/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796957100000
+    "VET/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796957100000,
+    "INJ/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796962500000
   }
 }
