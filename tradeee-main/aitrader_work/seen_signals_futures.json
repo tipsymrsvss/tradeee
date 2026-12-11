@@ -2,6 +2,7 @@
   "seen": [
     "1000BONK/USDT:USDT:15m:ai_market_analyst_v1:1796853600000:SHORT",
     "APE/USDT:USDT:15m:ai_market_analyst_v1:1796826600000:LONG",
+    "APT/USDT:USDT:15m:ai_market_analyst_v1:1796951700000:SHORT",
     "BNB/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
     "BTC/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
     "ENA/USDT:USDT:15m:ai_market_analyst_v1:1796934600000:SHORT",
@@ -12,6 +13,7 @@
     "JUP/USDT:USDT:15m:ai_market_analyst_v1:1796896800000:SHORT",
     "LINK/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
     "PAXG/USDT:USDT:15m:ai_market_analyst_v1:1796946300000:SHORT",
+    "RENDER/USDT:USDT:15m:ai_market_analyst_v1:1796951700000:SHORT",
     "SEI/USDT:USDT:15m:ai_market_analyst_v1:1796934600000:SHORT",
     "SKHYNIX/USDT:USDT:15m:ai_market_analyst_v1:1796946300000:SHORT",
     "TRUMP/USDT:USDT:15m:ai_market_analyst_v1:1796814000000:SHORT",
@@ -35,6 +37,8 @@
     "ENA/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796934600000,
     "SKHYNIX/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796946300000,
     "XAG/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796946300000,
-    "PAXG/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796946300000
+    "PAXG/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796946300000,
+    "RENDER/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796951700000,
+    "APT/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796951700000
   }
 }
