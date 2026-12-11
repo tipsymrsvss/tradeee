@@ -1,8 +1,8 @@
 # گزارش یادگیری و خودارزیابی ربات
 
-زمان به‌روزرسانی: 2026-12-11T10:06:26.393251+00:00
-معاملات موجود در گزارش‌ها: 223 | معاملات جدید و یکتا: 13
-برد جدید: 5 | باخت جدید: 8
+زمان به‌روزرسانی: 2026-12-11T11:49:04.000974+00:00
+معاملات موجود در گزارش‌ها: 229 | معاملات جدید و یکتا: 2
+برد جدید: 1 | باخت جدید: 1
 بازارها: FUTURES, SPOT
 معاملات ردشده توسط محدودیت پرتفوی از آمار یادگیری حذف شدند.
 
@@ -21,13 +21,13 @@
 - `context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:HIGH|news:unknown` — 21 معامله، برد 28.6%، باخت 15، میانگین -0.192R
 - `market=SPOT` — 553 معامله، برد 30.0%، باخت 387، میانگین -0.192R
 - `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:HIGH|news:unknown` — 43 معامله، برد 30.2%، باخت 30، میانگین -0.182R
-- `side=LONG` — 1049 معامله، برد 30.2%، باخت 732، میانگین -0.181R
+- `side=LONG` — 1051 معامله، برد 30.3%، باخت 733، میانگین -0.180R
 - `context=market:SPOT|side:LONG|trend:SIDEWAYS|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown` — 61 معامله، برد 31.1%، باخت 42، میانگین -0.160R
-- `context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:NORMAL|news:unknown` — 108 معامله، برد 34.3%، باخت 71، میانگین -0.152R
 - `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown` — 28 معامله، برد 28.6%، باخت 20، میانگین -0.148R
-- `trend=UPTREND` — 731 معامله، برد 31.6%، باخت 500، میانگین -0.142R
+- `trend=UPTREND` — 733 معامله، برد 31.7%، باخت 501، میانگین -0.140R
 - `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:NORMAL|news:unknown` — 60 معامله، برد 31.7%، باخت 41، میانگین -0.135R
-- `rsi=70+` — 423 معامله، برد 32.9%، باخت 284، میانگین -0.110R
+- `context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:NORMAL|news:unknown` — 109 معامله، برد 34.9%، باخت 71، میانگین -0.128R
+- `rsi=70+` — 425 معامله، برد 32.9%، باخت 285، میانگین -0.106R
 
 ## الگوهای تاریخی موفق
 
