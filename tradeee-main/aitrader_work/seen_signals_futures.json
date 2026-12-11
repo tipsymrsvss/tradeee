@@ -5,11 +5,13 @@
     "APT/USDT:USDT:15m:ai_market_analyst_v1:1796951700000:SHORT",
     "BNB/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
     "BTC/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
+    "BTC/USDT:USDT:15m:ai_market_analyst_v1:1796975100000:SHORT",
     "ENA/USDT:USDT:15m:ai_market_analyst_v1:1796934600000:SHORT",
     "ETH/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
     "FF/USDT:USDT:15m:ai_market_analyst_v1:1796896800000:SHORT",
     "HANA/USDT:USDT:15m:ai_market_analyst_v1:1796789700000:LONG",
     "HYPE/USDT:USDT:15m:ai_market_analyst_v1:1796814000000:LONG",
+    "HYPE/USDT:USDT:15m:ai_market_analyst_v1:1796975100000:SHORT",
     "INJ/USDT:USDT:15m:ai_market_analyst_v1:1796962500000:SHORT",
     "JUP/USDT:USDT:15m:ai_market_analyst_v1:1796896800000:SHORT",
     "JUP/USDT:USDT:15m:ai_market_analyst_v1:1796967000000:SHORT",
@@ -19,6 +21,7 @@
     "RENDER/USDT:USDT:15m:ai_market_analyst_v1:1796951700000:SHORT",
     "SEI/USDT:USDT:15m:ai_market_analyst_v1:1796934600000:SHORT",
     "SKHYNIX/USDT:USDT:15m:ai_market_analyst_v1:1796946300000:SHORT",
+    "SOL/USDT:USDT:15m:ai_market_analyst_v1:1796975100000:SHORT",
     "TRUMP/USDT:USDT:15m:ai_market_analyst_v1:1796814000000:SHORT",
     "VET/USDT:USDT:15m:ai_market_analyst_v1:1796957100000:SHORT",
     "XAG/USDT:USDT:15m:ai_market_analyst_v1:1796946300000:SHORT",
@@ -47,6 +50,9 @@
     "APT/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796951700000,
     "VET/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796957100000,
     "INJ/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796962500000,
-    "LINK/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796967000000
+    "LINK/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796967000000,
+    "BTC/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796975100000,
+    "SOL/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796975100000,
+    "HYPE/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796975100000
   }
 }
