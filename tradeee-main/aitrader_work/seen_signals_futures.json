@@ -27,6 +27,7 @@
     "VET/USDT:USDT:15m:ai_market_analyst_v1:1796957100000:SHORT",
     "XAG/USDT:USDT:15m:ai_market_analyst_v1:1796946300000:SHORT",
     "XAG/USDT:USDT:15m:ai_market_analyst_v1:1796967000000:SHORT",
+    "XMR/USDT:USDT:15m:ai_market_analyst_v1:1797017400000:SHORT",
     "XRP/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG"
   ],
   "last_fire": {
@@ -55,6 +56,7 @@
     "BTC/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796975100000,
     "SOL/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796975100000,
     "HYPE/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796975100000,
-    "ASTER/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796978700000
+    "ASTER/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796978700000,
+    "XMR/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1797017400000
   }
 }
