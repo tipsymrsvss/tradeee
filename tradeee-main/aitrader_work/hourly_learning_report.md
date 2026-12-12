@@ -1,8 +1,8 @@
 # گزارش یادگیری و خودارزیابی ربات
 
-زمان به‌روزرسانی: 2026-12-12T19:19:14.516094+00:00
-معاملات موجود در گزارش‌ها: 210 | معاملات جدید و یکتا: 6
-برد جدید: 3 | باخت جدید: 3
+زمان به‌روزرسانی: 2026-12-12T21:12:49.747003+00:00
+معاملات موجود در گزارش‌ها: 210 | معاملات جدید و یکتا: 4
+برد جدید: 0 | باخت جدید: 4
 بازارها: FUTURES, SPOT
 معاملات ردشده توسط محدودیت پرتفوی از آمار یادگیری حذف شدند.
 
@@ -18,14 +18,14 @@
 - `rsi=50-60` — 334 معامله، برد 27.2%، باخت 243، میانگین -0.254R
 - `volatility=LOW_VOL` — 313 معامله، برد 29.1%، باخت 222، میانگین -0.240R
 - `context=market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:LOW_VOL|rsi:<30|volume:NORMAL|news:unknown` — 27 معامله، برد 29.6%، باخت 19، میانگین -0.231R
+- `news=neutral` — 29 معامله، برد 24.1%، باخت 22، میانگین -0.217R
 - `rsi=60-70` — 308 معامله، برد 29.5%، باخت 217، میانگین -0.204R
 - `market=SPOT` — 553 معامله، برد 30.0%، باخت 387، میانگین -0.192R
-- `news=neutral` — 28 معامله، برد 25.0%، باخت 21، میانگین -0.186R
+- `side=LONG` — 1091 معامله، برد 30.1%، باخت 763، میانگین -0.182R
 - `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:HIGH|news:unknown` — 43 معامله، برد 30.2%، باخت 30، میانگین -0.182R
-- `side=LONG` — 1090 معامله، برد 30.1%، باخت 762، میانگین -0.181R
-- `context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:NORMAL|news:unknown` — 116 معامله، برد 33.6%، باخت 77، میانگین -0.170R
+- `context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:NORMAL|news:unknown` — 117 معامله، برد 33.3%، باخت 78، میانگین -0.178R
 - `context=market:SPOT|side:LONG|trend:SIDEWAYS|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown` — 61 معامله، برد 31.1%، باخت 42، میانگین -0.160R
-- `trend=UPTREND` — 765 معامله، برد 31.0%، باخت 528، میانگین -0.155R
+- `trend=UPTREND` — 766 معامله، برد 30.9%، باخت 529، میانگین -0.156R
 - `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown` — 28 معامله، برد 28.6%، باخت 20، میانگین -0.148R
 - `context=market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:LOW_VOL|rsi:<30|volume:HIGH|news:unknown` — 20 معامله، برد 35.0%، باخت 13، میانگین -0.145R
 
