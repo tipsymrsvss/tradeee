@@ -1,6 +1,7 @@
 {
   "seen": [
     "1000BONK/USDT:USDT:15m:ai_market_analyst_v1:1796853600000:SHORT",
+    "ALLO/USDT:USDT:15m:ai_market_analyst_v1:1797064200000:LONG",
     "APE/USDT:USDT:15m:ai_market_analyst_v1:1796826600000:LONG",
     "APT/USDT:USDT:15m:ai_market_analyst_v1:1796951700000:SHORT",
     "ASTER/USDT:USDT:15m:ai_market_analyst_v1:1796978700000:SHORT",
@@ -58,6 +59,7 @@
     "SOL/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796975100000,
     "HYPE/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796975100000,
     "ASTER/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796978700000,
-    "XMR/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1797017400000
+    "XMR/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1797017400000,
+    "ALLO/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1797064200000
   }
 }
