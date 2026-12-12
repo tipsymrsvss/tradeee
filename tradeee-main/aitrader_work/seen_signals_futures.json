@@ -3,6 +3,7 @@
     "1000BONK/USDT:USDT:15m:ai_market_analyst_v1:1796853600000:SHORT",
     "APE/USDT:USDT:15m:ai_market_analyst_v1:1796826600000:LONG",
     "APT/USDT:USDT:15m:ai_market_analyst_v1:1796951700000:SHORT",
+    "ASTER/USDT:USDT:15m:ai_market_analyst_v1:1796978700000:SHORT",
     "BNB/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
     "BTC/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
     "BTC/USDT:USDT:15m:ai_market_analyst_v1:1796975100000:SHORT",
@@ -53,6 +54,7 @@
     "LINK/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796967000000,
     "BTC/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796975100000,
     "SOL/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796975100000,
-    "HYPE/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796975100000
+    "HYPE/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796975100000,
+    "ASTER/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1796978700000
   }
 }
