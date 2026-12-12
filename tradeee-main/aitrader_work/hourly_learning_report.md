@@ -1,8 +1,8 @@
 # گزارش یادگیری و خودارزیابی ربات
 
-زمان به‌روزرسانی: 2026-12-12T21:12:49.747003+00:00
-معاملات موجود در گزارش‌ها: 210 | معاملات جدید و یکتا: 4
-برد جدید: 0 | باخت جدید: 4
+زمان به‌روزرسانی: 2026-12-12T22:20:43.218301+00:00
+معاملات موجود در گزارش‌ها: 211 | معاملات جدید و یکتا: 5
+برد جدید: 2 | باخت جدید: 3
 بازارها: FUTURES, SPOT
 معاملات ردشده توسط محدودیت پرتفوی از آمار یادگیری حذف شدند.
 
@@ -15,23 +15,23 @@
 - `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:HIGH|news:unknown` — 68 معامله، برد 26.5%، باخت 50، میانگین -0.310R
 - `context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:NORMAL|news:unknown` — 65 معامله، برد 26.2%، باخت 48، میانگین -0.286R
 - `context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:HIGH|news:unknown` — 23 معامله، برد 26.1%، باخت 17، میانگین -0.269R
-- `rsi=50-60` — 334 معامله، برد 27.2%، باخت 243، میانگین -0.254R
+- `rsi=50-60` — 335 معامله، برد 27.5%، باخت 243، میانگین -0.246R
 - `volatility=LOW_VOL` — 313 معامله، برد 29.1%، باخت 222، میانگین -0.240R
 - `context=market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:LOW_VOL|rsi:<30|volume:NORMAL|news:unknown` — 27 معامله، برد 29.6%، باخت 19، میانگین -0.231R
 - `news=neutral` — 29 معامله، برد 24.1%، باخت 22، میانگین -0.217R
 - `rsi=60-70` — 308 معامله، برد 29.5%، باخت 217، میانگین -0.204R
 - `market=SPOT` — 553 معامله، برد 30.0%، باخت 387، میانگین -0.192R
-- `side=LONG` — 1091 معامله، برد 30.1%، باخت 763، میانگین -0.182R
 - `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:HIGH|news:unknown` — 43 معامله، برد 30.2%، باخت 30، میانگین -0.182R
+- `side=LONG` — 1093 معامله، برد 30.1%، باخت 764، میانگین -0.180R
 - `context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:NORMAL|news:unknown` — 117 معامله، برد 33.3%، باخت 78، میانگین -0.178R
 - `context=market:SPOT|side:LONG|trend:SIDEWAYS|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown` — 61 معامله، برد 31.1%، باخت 42، میانگین -0.160R
-- `trend=UPTREND` — 766 معامله، برد 30.9%، باخت 529، میانگین -0.156R
+- `trend=UPTREND` — 768 معامله، برد 31.0%، باخت 530، میانگین -0.154R
 - `context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown` — 28 معامله، برد 28.6%، باخت 20، میانگین -0.148R
 - `context=market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:LOW_VOL|rsi:<30|volume:HIGH|news:unknown` — 20 معامله، برد 35.0%، باخت 13، میانگین -0.145R
 
 ## الگوهای تاریخی موفق
 
-- `context=market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:NORMAL_VOL|rsi:30-40|volume:NORMAL|news:unknown` — 80 معامله، برد 55.0%، میانگین 0.697R
+- `context=market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:NORMAL_VOL|rsi:30-40|volume:NORMAL|news:unknown` — 81 معامله، برد 55.6%، میانگین 0.701R
 
 ## فرضیه‌های قابل آزمایش
 
@@ -42,7 +42,7 @@
 - در شرایط `market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:HIGH|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=68, WR=26.5%, avg=-0.310R).
 - در شرایط `market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:NORMAL|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=65, WR=26.2%, avg=-0.286R).
 - در شرایط `market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:HIGH|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=23, WR=26.1%, avg=-0.269R).
-- اثر `rsi=50-60` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=334).
+- اثر `rsi=50-60` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=335).
 - اثر `volatility=LOW_VOL` را در یک نسخه آزمایشی جداگانه بررسی کن؛ فعلاً به‌تنهایی قانون قطعی حذف سیگنال نیست (n=313).
 - در شرایط `market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:LOW_VOL|rsi:<30|volume:NORMAL|news:unknown` ورودها فعلاً ضعیف‌اند؛ یک نسخه آزمایشی با فیلتر/امتیاز کمتر برای این وضعیت بساز و خارج از نمونه تست کن (n=27, WR=29.6%, avg=-0.231R).
 
