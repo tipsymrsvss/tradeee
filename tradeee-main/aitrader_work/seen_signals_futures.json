@@ -10,6 +10,7 @@
     "BNB/USDT:USDT:15m:ai_market_analyst_v1:1797084900000:LONG",
     "BTC/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
     "BTC/USDT:USDT:15m:ai_market_analyst_v1:1796975100000:SHORT",
+    "CAKE/USDT:USDT:15m:ai_market_analyst_v1:1797103800000:LONG",
     "ENA/USDT:USDT:15m:ai_market_analyst_v1:1796934600000:SHORT",
     "ETH/USDT:USDT:15m:ai_market_analyst_v1:1796820300000:LONG",
     "FF/USDT:USDT:15m:ai_market_analyst_v1:1796896800000:SHORT",
@@ -69,6 +70,7 @@
     "RAVE/USDT:USDT:15m:ai_market_analyst_v1:SHORT": 1797076800000,
     "SUI/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1797084900000,
     "AVAX/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1797084900000,
-    "LTC/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1797084900000
+    "LTC/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1797084900000,
+    "CAKE/USDT:USDT:15m:ai_market_analyst_v1:LONG": 1797103800000
   }
 }
