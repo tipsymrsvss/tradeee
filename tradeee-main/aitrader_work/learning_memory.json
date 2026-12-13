@@ -9,12 +9,12 @@
       "sum_r2": 1095.030342198799
     },
     "side=LONG": {
-      "trades": 1099,
-      "wins": 332,
-      "losses": 767,
+      "trades": 1103,
+      "wins": 335,
+      "losses": 768,
       "breakeven": 0,
-      "net_r": -193.4329267039899,
-      "sum_r2": 2185.263512808643
+      "net_r": -188.84304328801784,
+      "sum_r2": 2198.757549589076
     },
     "trend=SIDEWAYS": {
       "trades": 474,
@@ -25,12 +25,12 @@
       "sum_r2": 1077.8393207010943
     },
     "volatility=NORMAL_VOL": {
-      "trades": 1376,
-      "wins": 494,
-      "losses": 882,
+      "trades": 1381,
+      "wins": 498,
+      "losses": 883,
       "breakeven": 0,
-      "net_r": 40.958914224549474,
-      "sum_r2": 3022.1653793770643
+      "net_r": 47.987614883963595,
+      "sum_r2": 3041.607245704408
     },
     "rsi=50-60": {
       "trades": 337,
@@ -41,20 +41,20 @@
       "sum_r2": 686.0431705200191
     },
     "volume=NORMAL": {
-      "trades": 1166,
-      "wins": 426,
-      "losses": 740,
+      "trades": 1170,
+      "wins": 429,
+      "losses": 741,
       "breakeven": 0,
-      "net_r": 41.58127964793488,
-      "sum_r2": 2584.991216699159
+      "net_r": 46.17509141526673,
+      "sum_r2": 2598.504399109717
     },
     "news=unknown": {
-      "trades": 1822,
-      "wins": 642,
-      "losses": 1180,
+      "trades": 1825,
+      "wins": 644,
+      "losses": 1181,
       "breakeven": 0,
-      "net_r": -2.9189719847091773,
-      "sum_r2": 4003.8360660145527
+      "net_r": -0.746710316719124,
+      "sum_r2": 4011.4852078786703
     },
     "context=market:SPOT|side:LONG|trend:SIDEWAYS|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown": {
       "trades": 61,
@@ -65,20 +65,20 @@
       "sum_r2": 125.76862498854612
     },
     "trend=UPTREND": {
-      "trades": 773,
-      "wins": 240,
-      "losses": 533,
+      "trades": 777,
+      "wins": 243,
+      "losses": 534,
       "breakeven": 0,
-      "net_r": -116.3923174095503,
-      "sum_r2": 1508.0054215932025
+      "net_r": -111.80243399357826,
+      "sum_r2": 1521.4994583736357
     },
     "rsi=60-70": {
-      "trades": 309,
-      "wins": 92,
-      "losses": 217,
+      "trades": 311,
+      "wins": 93,
+      "losses": 218,
       "breakeven": 0,
-      "net_r": -60.46635214622414,
-      "sum_r2": 610.1954608653426
+      "net_r": -60.72897937031636,
+      "sum_r2": 611.9159188126746
     },
     "context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:NORMAL|news:unknown": {
       "trades": 60,
@@ -113,12 +113,12 @@
       "sum_r2": 59.17418601892924
     },
     "rsi=70+": {
-      "trades": 450,
-      "wins": 145,
+      "trades": 452,
+      "wins": 147,
       "losses": 305,
       "breakeven": 0,
-      "net_r": -55.020213134199416,
-      "sum_r2": 879.3223447538843
+      "net_r": -50.167702494135156,
+      "sum_r2": 891.0959235869854
     },
     "context=market:SPOT|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:NORMAL|news:unknown": {
       "trades": 75,
@@ -129,12 +129,12 @@
       "sum_r2": 154.7999114107457
     },
     "volume=HIGH": {
-      "trades": 695,
-      "wins": 225,
+      "trades": 696,
+      "wins": 226,
       "losses": 470,
       "breakeven": 0,
-      "net_r": -54.904513974111545,
-      "sum_r2": 1492.0235896687407
+      "net_r": -52.469625082029275,
+      "sum_r2": 1497.9522735855262
     },
     "context=market:SPOT|side:LONG|trend:SIDEWAYS|volatility:LOW_VOL|rsi:50-60|volume:HIGH|news:unknown": {
       "trades": 16,
@@ -337,28 +337,28 @@
       "sum_r2": 5.4752656098532935
     },
     "market=FUTURES": {
-      "trades": 1308,
-      "wins": 485,
-      "losses": 823,
+      "trades": 1313,
+      "wins": 489,
+      "losses": 824,
       "breakeven": 0,
-      "net_r": 92.79620590217377,
-      "sum_r2": 2981.984464169101
+      "net_r": 99.8249065615879,
+      "sum_r2": 3001.4263304964447
     },
     "side=SHORT": {
-      "trades": 762,
-      "wins": 319,
+      "trades": 763,
+      "wins": 320,
       "losses": 443,
       "breakeven": 0,
-      "net_r": 180.10969237781322,
-      "sum_r2": 1891.7512935592576
+      "net_r": 182.5485096212553,
+      "sum_r2": 1897.6991231061681
     },
     "trend=DOWNTREND": {
-      "trades": 614,
-      "wins": 249,
+      "trades": 615,
+      "wins": 250,
       "losses": 365,
       "breakeven": 0,
-      "net_r": 123.37115919192547,
-      "sum_r2": 1491.1700640736049
+      "net_r": 125.80997643536756,
+      "sum_r2": 1497.1178936205154
     },
     "rsi=30-40": {
       "trades": 199,
@@ -385,12 +385,12 @@
       "sum_r2": 44.447725386264125
     },
     "context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:NORMAL|news:unknown": {
-      "trades": 66,
-      "wins": 18,
-      "losses": 48,
+      "trades": 68,
+      "wins": 19,
+      "losses": 49,
       "breakeven": 0,
-      "net_r": -16.097135711601894,
-      "sum_r2": 125.77335185701806
+      "net_r": -16.35976293569411,
+      "sum_r2": 127.49380980435001
     },
     "context=market:FUTURES|side:LONG|trend:SIDEWAYS|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:unknown": {
       "trades": 49,
@@ -401,12 +401,12 @@
       "sum_r2": 108.82275357764408
     },
     "rsi=<30": {
-      "trades": 395,
-      "wins": 153,
+      "trades": 396,
+      "wins": 154,
       "losses": 242,
       "breakeven": 0,
-      "net_r": 56.91170170370885,
-      "sum_r2": 930.2808839725316
+      "net_r": 59.35051894715093,
+      "sum_r2": 936.228713519442
     },
     "context=market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:NORMAL_VOL|rsi:<30|volume:NORMAL|news:unknown": {
       "trades": 164,
@@ -473,12 +473,12 @@
       "sum_r2": 23.387375914619433
     },
     "context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:HIGH|news:unknown": {
-      "trades": 70,
-      "wins": 24,
+      "trades": 71,
+      "wins": 25,
       "losses": 46,
       "breakeven": 0,
-      "net_r": -1.995690289498072,
-      "sum_r2": 137.25684306944152
+      "net_r": 0.4391986025841996,
+      "sum_r2": 143.18552698622716
     },
     "context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:NORMAL|news:unknown": {
       "trades": 117,
@@ -897,12 +897,12 @@
       "sum_r2": 2.142805072954727
     },
     "news=neutral": {
-      "trades": 34,
-      "wins": 8,
+      "trades": 36,
+      "wins": 10,
       "losses": 26,
       "breakeven": 0,
-      "net_r": -8.169203833824616,
-      "sum_r2": 63.50715744747945
+      "net_r": -3.312764842400547,
+      "sum_r2": 75.29988191070537
     },
     "context=market:FUTURES|side:LONG|trend:SIDEWAYS|volatility:NORMAL_VOL|rsi:50-60|volume:NORMAL|news:neutral": {
       "trades": 2,
@@ -953,12 +953,12 @@
       "sum_r2": 1.0832255286257597
     },
     "context=market:FUTURES|side:SHORT|trend:DOWNTREND|volatility:NORMAL_VOL|rsi:<30|volume:NORMAL|news:neutral": {
-      "trades": 1,
-      "wins": 0,
+      "trades": 2,
+      "wins": 1,
       "losses": 1,
       "breakeven": 0,
-      "net_r": -1.0647915109898582,
-      "sum_r2": 1.1337809618760655
+      "net_r": 1.374025732452224,
+      "sum_r2": 7.081610508786502
     },
     "context=market:FUTURES|side:SHORT|trend:SIDEWAYS|volatility:NORMAL_VOL|rsi:40-50|volume:NORMAL|news:neutral": {
       "trades": 5,
@@ -1097,12 +1097,12 @@
       "sum_r2": 1.1362630593811585
     },
     "context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:70+|volume:NORMAL|news:neutral": {
-      "trades": 2,
-      "wins": 1,
+      "trades": 3,
+      "wins": 2,
       "losses": 1,
       "breakeven": 0,
-      "net_r": 1.3371882184250141,
-      "sum_r2": 7.058698497047871
+      "net_r": 3.7548099664070005,
+      "sum_r2": 12.903593413363346
     },
     "context=market:FUTURES|side:LONG|trend:UPTREND|volatility:NORMAL_VOL|rsi:60-70|volume:NORMAL|news:neutral": {
       "trades": 1,
@@ -1137,7 +1137,7 @@
       "sum_r2": 4.776378539152433
     }
   },
-  "updated_at": "2026-12-13T09:55:48.512959+00:00",
+  "updated_at": "2026-12-13T11:28:50.143440+00:00",
   "seen_trade_ids": {
     "0036715885e47083f0e2024401c5a3b213f75ba0e162ced4f3d3fbff1d2d6c04": 0,
     "004ebb8a8cad1a475a9e0a125ac4f4fd32c9fd79b830453c865cb9b6224e2971": 0,
@@ -2999,12 +2999,17 @@
     "1a7a429b79feab38f15977f321232089f98859eed6772358c4372e7356a89a78": 1797050700000,
     "f1a695a3314a5b4438d4b1b28b3ad91b4c8276f88005d1b449eb3e47726c850e": 1797050700000,
     "8709ab0d7ae98bc91c2e79726a97bf9b26d3ed195d1eea1da2a837c94e2c65c7": 1796943600000,
-    "5b2910d1a06b7886bc185cf0beef97161950f4d8481be1c83e2e8a29654312de": 1797064200000
+    "5b2910d1a06b7886bc185cf0beef97161950f4d8481be1c83e2e8a29654312de": 1797064200000,
+    "6d5bda5e3666a01f488c9f0b51fc6f06b0fe00b440289d34cb9b481b766560fc": 1795408200000,
+    "0df1bfbaad14d76c3d601f8f22d25c6f3421d0697290baefcccf135b06a3d225": 1795642200000,
+    "5e35945f9f216471deb73591745e62fe539c5351e0d09a27f9790f4d5e7c913a": 1795749300000,
+    "6815f9bdc08c33f99e57960ecffb53691061017bb3ddef64ba0974ccac968dcd": 1797044400000,
+    "75cd002f0a78e462387ef1d64599d33820bc8750fa7d82b2f6a751e54792cf83": 1797053400000
   },
   "latest_run": {
-    "trades_in_reports": 208,
-    "new_unique_trades": 2,
-    "wins": 1,
+    "trades_in_reports": 211,
+    "new_unique_trades": 5,
+    "wins": 4,
     "losses": 1,
     "market_types": [
       "FUTURES",
