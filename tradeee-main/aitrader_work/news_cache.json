@@ -1,7 +1,55 @@
 {
-  "fetched_at": 1797167951,
+  "fetched_at": 1797172967,
   "status": "ok",
   "items": [
+    {
+      "title": "Gold, silver may stay volatile ahead of US inflation data, Fed guidance - Business Standard",
+      "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPS3VIWGdGQjYyQS1iU3VVT0s1S3BISENsczVrZF9TamhfV0ZyTGVseXFaV3ZVempuTkI2b0dySS13eDF1RGlCSTVDTWFpb3l6cDZBVXRkTFQ2bE5EbkI1QlZyZ3FFb1lvbUZCMS1VR3NxWGNKQWlXV1ZvR2h1R2dBcVRVTlMxVXQ3M2ljcXRKc0NRSl9iUW9CTjd1aXUzWDdNMVFZOXZ1TTVCVWNuZnd3alZpMG9TNDQ0WWN2R2F3V1pITGNHRi15Y0FJVnNiTkp6U1HSAdcBQVVfeXFMTVhWM1c5OHY3OFM3RDBLVElnOEw5NllZdEItRW1uLWNONWhya3dSRnRGYldOS3l4NER2NUVHLUNTR2dIUUs2R2lWeFVQOXN1RmpzMkVLdVk3WGE2MzlJRTU4RlhYQ291bmZ4R2lPa0hzYWlNY2MzaUZnZW5MQ2JQdzlCZkNQYVp6RlZBVnhyc18weGU4cG4wRlpIa1Iwd0hEQjg0THNPaFNUaWJzaUYzRWlGSzlRbko1SDdEd25lZW00aE54RXM2dFNjZy1NYnkyQzR2TWp2d2s?oc=5",
+      "published": 1797171250,
+      "score": 0
+    },
+    {
+      "title": "Cathie Wood says Bitcoin held its ground against gold during crypto scare - TradingView",
+      "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxNRm1Bd2piSERiZTJtY0pCSlBDbDc1ZjFHV0xwZEh2YWc0aE15WWZLMzB2SEx4U2RZV0FZSWo0c05YRUFQRWpvME05czlYWjVrS2ZYczhDY1F4ajhmODAtdHhKWWM5R1M4dW00cUxzVHJaU3A0Q05wNDZ3T2V0TEUtVnJfLS1PdjZJMmNuVEhreW16M2ZHUWtKQXdYdFRxSWllekZnLVhuRUwxSDNfbWxXNDk4V1lrQ0QyeUszaHdOSWRJaFQ5UFJKUUZGdHVWaUc0SmM2ZQ?oc=5",
+      "published": 1797170930,
+      "score": 0
+    },
+    {
+      "title": "Coinbase Plans Quantum-Resistant Bitcoin Cold Wallet Upgrade by January 19 - PrimeXBT",
+      "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNQ05GNXRIU3JpdkFiRFJ1SkVpWTk1QWtWR3BDRGQxZjFpY1JzMC1WeG5qN0F0RWQwS3QycUNxSFpQS2o5X1dWUkFSS0I1MUxaa3ZNM3FEdHN4WERQbUM3VjZ4aUdNZWRiVXRLOXRpbHVMQ3JqX3JLTGZHLTkzeHNnNENiX3hKbUJ4Z2tiZGFwRGw1TmpJV1ZLeDV0Vnl3Q3FKT09r?oc=5",
+      "published": 1797170518,
+      "score": 1
+    },
+    {
+      "title": "Bitcoin Whales Cut Holdings by About 40,000 BTC in a Week, Ali Martinez Says - PrimeXBT",
+      "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPdDZBUE5FcGV0dEZZZ2YxVUFCWHZhaVd3UWs4aF9lcTgzZm1aOTVITDBXUEY1ai1kYms0T2Y1WE5RVlEyR1M3eXdrOVVJak5iaWwwSUZITmNjNDFlWmpYRUQ5dC1CamZOMmFSU1Z0dUc1dWt4NkU0UUUwY0dpbVhFdy0wWXZaRkRnOWkyZnptcVd0Zlp4em9sVXZVSFhjRGU1dGFF?oc=5",
+      "published": 1797170517,
+      "score": 0
+    },
+    {
+      "title": "Bitcoin bounces to $47,900 as market remains gripped by extreme fear - UkrMedia News",
+      "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE9PVXNRNWhhTk9RemJZNnNwdTBYZ1RYSmJoLTZZek01ekdrXzE3d01HNGFQVHVKUmJ0ZkJ3b0tPblMtZjg5UVVnMXRjTExOWDNvYUlvcFdsLVlEcDJBOVM0UUZGSTBySUpSc2h1WlozTXZaZ1g1R3c?oc=5",
+      "published": 1797170512,
+      "score": 0
+    },
+    {
+      "title": "‘It always comes back’: Bitcoin’s crash wiped out one investor's $425,000 savings. The brutal reality of leverage - Yahoo Finance",
+      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOeFA4VVZ6YXNPNE9NanpNOXNZQzVSMmNxNFNuVUZHU3VhSnNnSmRXazlPdXVBSlZRSmVLNWpCb1Y1RzNiRGJhdURRM1lIY1JpVjFHamk4OVhNY3hwbXA4VHc1MmsyRFk4OXdpVHFtaHJJazA4ZGZVUVZBWHhHamNlUFVYek16MTVscWExMFQ3am1hUHJOQW5iaFNwM3Q?oc=5",
+      "published": 1797170400,
+      "score": -4
+    },
+    {
+      "title": "Markets fear tighter Fed policy will choke economic growth. These gauges show it’s already happening. - MarketWatch",
+      "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxNQjdtRGt0aDVPSFRlZWZSY0tiMGw1STA4dnVManh6S0oxU0FfUDU4eVFGZlA2eFFSaWN3bHhFbFJhR0ItQXVZSEJhR29ubURQTWFJRjhSMkJOREMxbUx2M2lpWkFpZVBEV1N4b3MxRDdZZDRGajJka3VQRkxNcHh3UHlXcFMzd3Bla284RnpXajhzeDdaSGsyN3dBbHA4ajJWV2ZtejcyZlBKV0F0Sld6dEhaYnBHZURpeWRjRlE0Qi1mRzVHdTRTVGdaTDlrMW9tTEx1NTB1dTM?oc=5",
+      "published": 1797170400,
+      "score": 0
+    },
+    {
+      "title": "‘It always comes back’: Bitcoin’s crash wiped out one investor's $425,000 savings. The brutal reality of leverage - MoneyWise.com",
+      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPZjZ5M1lmVjRfOElJLXF5b0xaTDF4TmZnejA2VVh2NHUzWHNFQXZVSU11c1AwRmV2RVBnZDA1bTNnVVpUcFl1S3ptZDVRQlg3VnR5NzQ2WGZCZlQ3MFhXd2JCQnoyTW5BM1I4MEV5Y2FwTFVLOFIxaVhUdGJ2VzJXaHFWa2ZOUFlTamJkb0xUQTRNMzVEdVZCV0pmd2RfcUU?oc=5",
+      "published": 1797168667,
+      "score": -4
+    },
     {
       "title": "Mortgage Rates Drop to Lowest Since November, Even After the Fed Rate Hike - Norada Real Estate Investments",
       "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPRkQ3UC1Eb3RRcy1qRTJ6UjNpWE0tenlOX1JzWWRqbTJYdDFSNm52UGFjVm9iOGRwSENSUHJCZ1EwZzFTSXdlbmgzUE5tbjRPRS02ck03NWJ3aXNkT1pUaW1RREJOb0NZemN3R3poME9DTlMxcHBZRzFCRVZwc29ENjdXVHVIR1YxVk5NZERJbVE5VnBkdnhNUFdCbG40MzZfZHprcy1DWUw?oc=5",
@@ -9,8 +57,20 @@
       "score": -2
     },
     {
+      "title": "Bitcoin Quantum Threat: Coinbase Plans Full Cold Wallet Upgrade by January 19 - TradingView",
+      "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNWGIzbjl6UjhXTFBiMVB2UTJBRXB5R1k0Vm5OS244aFRIc2szQ0tTTk96LUNLWDFZTDZ3SGZfOWF1aWtoRzJVT3JBVWE0RXBWMks4S0s3SDNyRU43NFJpNkFvdFBablhQZGQ0T1JKR2lFZ0RVZng1NFg0azc3S05Xc05BZ3FKTHhaUnNsalliVFFNNjgxeENPeDhkdEZoSG9VLTVKNWJvb1lqTkoyNEZSQkF6eEVhUVNzeV9tV1lIOFdzTVpYMTVzb0tBdS04ZHM?oc=5",
+      "published": 1797167228,
+      "score": 1
+    },
+    {
       "title": "Bitcoin’s $40,000 Question, Cynthia Lummis’ New Investor Bill and More: This Week in Crypto - Benzinga",
       "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxOSVo2d1FuZG95eEhRYk5NWktBLXBsdEJyYWZzVEdQRElxbU1hV01VNC1tWmVOY01IWTR4TzktR1BnRGVXa0poamN5Z3RIRWpxVEE0bDRIdE5oWkd0MlR0TVhHM2lwT04yOHhuQnlGcGo0c19uZDF5Vnl1YkViMWRTYjNqV2JfZGpoVmxybnJzUzQtQXItZzl5VENxWDdjMnlPbWQ0?oc=5",
+      "published": 1797166807,
+      "score": 0
+    },
+    {
+      "title": "Bitcoin’s $40,000 Question, Cynthia Lummis’ New Investor Bill and More: This Week in Crypto - TradingView",
+      "url": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxPQ1d4NVZncXZQeFhRZFZ1VGltWWt2WWw5ZXltMG0wTDBLWGFKTjlnZENGeWVqYlRqUHNULXFxMEd5Yzc1M2FjVkVZWWJUc2NIeEVNeU9Ca01Ja2V1NUJMWWFrREVWYks1SEpFVDczUjk1MV9ETVVWblpTU1pnQ1hid2U0VXk0ZTFhWC1PaTFJMkJrRzN6bnF4N2Q5dE13cHM2aTFnRkFmWWxCR3lTY3ZLY0pwdG5mbTlGRWhHQUpvYTNJa2hETmRPSDM3bUZqUFV5N0JGaE92TTdzWlMzTmNv?oc=5",
       "published": 1797166807,
       "score": 0
     },
@@ -27,6 +87,12 @@
       "score": -4
     },
     {
+      "title": "Bitcoin Trades Near $47,000 as Scaramucci Says It Could Fall Into the Low $30,000s: how 13 outlets framed it - NewsCord",
+      "url": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxObWE2RVE3RnVhTWZtcnREZUc0UUYtZlJVQ1BCN1hpeS1QVlhOQ29CQU0waGIxcDBqR2RyTjcwV2hHbmI4bk5wOFlPbG9SNHRlczM5LWNFdktwMndlRHEwcEFjRk96X0YyWmV6cGhRM3JUQ0EtNm5iV1ZPY1MtOFVGUzlEc2FUeFROZkU5SlhDSThuZWpMc3JERmpHNXdsZ1JSNkdNV3lDU013TmZHUVB5ejVyTHA4dG5jaVdGRTJEdHZWZjdPVEtsNENmdWxaaFpUVXZ0UU5zYmhhTG8tOUVOOXpQOEZRa3c?oc=5",
+      "published": 1797166422,
+      "score": 0
+    },
+    {
       "title": "The 5 Best Crypto ETFs to Buy for 2027 - Nasdaq",
       "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBQWnRja1VvU2h3WUY4d3FFZ3UwUnM0SjN3eTd2WWJFRDJCR3lxX21KZ0QxWHB3eEstSVIxVm1INnl5MTlNVFE3OWwtcWhWR21oMy1hTWlObk9NcDQ1dHR6azVwZXpCTFRMVnhj?oc=5",
       "published": 1797166320,
@@ -37,12 +103,6 @@
       "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE85NHBnQzBYM1MwdmxoWjZjMW5HQUtEU0RLQThfY202WU0wRV8tN3RGN1Zlb0ZBMlEwbi1ZMVZ3akdZak9MR0VmdS1VTkwzYXU0ZUFQeWNCU2I1RjVFdGcyTWwwdzFJcm1SczBCYzhoVDg2cHlfXzV3cGlpQQ?oc=5",
       "published": 1797165801,
       "score": 1
-    },
-    {
-      "title": "Bitcoin Stalls Below $49,000 as ETF Inflows Return and Whales Sell Nearly $2 Billion - BigGo Finance",
-      "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE5lc01ZMkdYbTVveVBlV3llRDktS3BvMmxXOHVDWjZTSnNLNUExQzdKM015TnFtblhlbDlxOWtUblFXdXc4blU2T0puQVNGM25zRV9xZGRwSGY5ZG54a2Ixc3hFNW9mcDNJMmdqT3JheElBNmlDQkE?oc=5",
-      "published": 1797164700,
-      "score": 0
     },
     {
       "title": "What price will Bitcoin hit on December 12? - Decrypt",
@@ -60,18 +120,6 @@
       "title": "Ethereum Targets Post-Quantum Security by Q1. Why Arca’s David Nage Says Speed Matters - Yahoo Finance",
       "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxOcTJKMzQyNTk0SU1ySUVhei1rbWlvZVhkLXlFQ21PVDV1aFVCRmR4UHdDUWlHZi1JeVZPZE5HbTRsQk5uX2NYQThlRUlGVndDVnRhYTZLSGpHbWcwQ2FNbWJhdWlDY3pWZDJuLUdpSHR4YzVRZlhkNHQ5VWRLSVE5WnU3a3ZybE9KXzlNMHRn?oc=5",
       "published": 1797163200,
-      "score": 0
-    },
-    {
-      "title": "Bitcoin ETFs Pulled in $570 Million after Six Weeks of Outflows, while Ethereum Funds Stayed \"in the Red\" - Incrypted",
-      "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNeDhWUW9lMjNRU1ozeUxFeVZoN2gwVVlxbXV0NkNPMndob0FJR21QT3F6N1FVazhreTkyTlZOdjBlVW40RHpVT21tRF93eWQ3eXZHelRxRUJfYXFpSmVlMVdUTC0tbXo5OWd0VzFWX2JObnd5WktWaFFncUVHMmFta1Q0VG5JRFB2VzFPOVY1YU1fQU03N2xRX193amJBd2R3dHN0WnhjQjlWMzF1QzJVak5MNWxJbU1rb0l6UkFfWmcteEtoN1E?oc=5",
-      "published": 1797162896,
-      "score": 0
-    },
-    {
-      "title": "Bitcoin’s Quantum Defense, Polymarket Sues Utah, and More – Weekly Recap - Bitcoin News",
-      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxNXzBRWkQtcm55NDJYVjdWV3B1X3c0bWEzVXFKY29LS2ZiYWlJbWFJOWRWU0VOMVRDM3d1TWJ0TUpqVllEcjAtcEhHT3JQZHc2dWtRdjJNamVEemc0VnZRQm1CUmdBNU5UNlpST29rV1NXRWxtT0FkMExvNmRJbFc4dWtqMGs3WHk0bUtKMkZXZEtXdGZtTkQ0bzBQRnBUWThhekFzMA?oc=5",
-      "published": 1797162539,
       "score": 0
     },
     {
@@ -99,10 +147,10 @@
       "score": 0
     },
     {
-      "title": "Bitcoin Advocates Urge White House to Open AI Crypto Briefings - Bitcoin News",
-      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxOdjNnaXJXN1JYd1dvcGk5VGoydzdIajhkOWNKOVZVeUxaRzFBanhGcXM5djNVdlZCdC1yckZTRTZ6Mk5EeDJNSEFmNG8wT2dwYnc1U3RMVnRsc1ZQcEt0Xzhmd3l2Qmc3RnZFeXVKc21MTXp6RmkyRGFPNmVwdUlqdGdDMTF2T256WW5xVkN6aVBrU2hoREh0RFBVOGhCZw?oc=5",
-      "published": 1797158667,
-      "score": 0
+      "title": "Wall Street’s Bitcoin ETF Holdings Hit Record High Before December’s Brutal Selloff: Report - Yahoo Finance",
+      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxQVXoxNUZGVHhMQW1JTjZ6YUxuLU11dFVLa0FJanZkZ2dXbzZ4SUZtTWpteEJTMkI1UU9CT2dKb1cxaC1aT0NKMEtXMXRobzBRekJ1cUsxdE5xdWVOSV9icXUxYVdMLWxXWHFrZVMyZmpFWkREX0lubGFSU1VaQmhhMHY2TUp6SDRtRkltN1JrTFRMSEpjTTJlZ00yZDdYdw?oc=5",
+      "published": 1797158870,
+      "score": 2
     },
     {
       "title": "Prediction: 3 Cryptocurrencies That Will Be Worth More Than Ethereum 5 Years From Now - The Globe and Mail",
@@ -111,15 +159,15 @@
       "score": 0
     },
     {
-      "title": "Prediction: 3 Cryptocurrencies That Will Be Worth More Than Ethereum 5 Years From Now - Yahoo Finance",
-      "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxNZm90MnhZT2o5Tnhoek83MjF3NUUydkhZR184azBISnZ3S291WjRiYUtZNk5QM0pOXzdnekdTNFB6LVVwdGx1bHpmcnhMQ0RlVGZWeXNVVy1XNF9zMndWeWlJd3NhVm5qcThSUjRtOHRPalRrVmVDODhDaVJlTDJPSnJfV0JPTHJoOFg5NW9USWs0NXhQRWxJaTNORUgtS0VsMTFvX2liZkQ?oc=5",
-      "published": 1797157501,
+      "title": "Coinbase lifts crypto borrowing caps to $15 million against Bitcoin - Yahoo Finance",
+      "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxQUkg2MTRoWHJ2ckRhSlpxT0tNVGIxOEoyUXFWdjdiSUdlXzc1MkhDV3FGcTdqRDdCY083ZVg2dThuRHlwQkpjRG84VlA0MTg5VHVVdElaQ2JnNWtoTkI3NHM1bkN6dGVCNDNWY2hxekZqYUtQWE0xUUN4THBqd3BvMjZZTi1sOWJuMFctdnFUMC0xb00yUVhxWkg2Rl9nMEc2cEx3?oc=5",
+      "published": 1797157880,
       "score": 0
     },
     {
-      "title": "Coinbase and Upbit Move to Protect Bitcoin From Quantum Threats - Memeburn",
-      "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxNZmJZRlpCTXBWbjlXemZaaVp0d0pRZTZlMGNMTGZHQ1pBUnFfcll3TUh3a3NHOTRYbXdYemtKbDdlYzd2eFlKM08yU3ZQQzQtc2pCZ1RzQl9wZm84bVdtWUZ0R2RLZzlLcm04Z1FYOXo5WDF5NDBtSF9vR2J1b25ZSnB4QmEtUWtKT0g5dHpn?oc=5",
-      "published": 1797157165,
+      "title": "Prediction: 3 Cryptocurrencies That Will Be Worth More Than Ethereum 5 Years From Now - Yahoo Finance",
+      "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxNZm90MnhZT2o5Tnhoek83MjF3NUUydkhZR184azBISnZ3S291WjRiYUtZNk5QM0pOXzdnekdTNFB6LVVwdGx1bHpmcnhMQ0RlVGZWeXNVVy1XNF9zMndWeWlJd3NhVm5qcThSUjRtOHRPalRrVmVDODhDaVJlTDJPSnJfV0JPTHJoOFg5NW9USWs0NXhQRWxJaTNORUgtS0VsMTFvX2liZkQ?oc=5",
+      "published": 1797157501,
       "score": 0
     },
     {
@@ -135,27 +183,15 @@
       "score": 0
     },
     {
-      "title": "CASE STUDY| Why This Bitcoin Staking Protocol Deposits and TVL Plunged Over 90% - BitKE",
-      "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1QYm9DeDZNTmRKaDUwcUxfU042ZUwwSkdZMlVSLTRpUGh6em5EU0owazQxWTRCd1RRWjV0N2pid3QwQk16U19UWWtnMlQ4YUNydW1OMjAwNGpDT2ladW55TXFaZEhDRTA4?oc=5",
-      "published": 1797156039,
-      "score": 0
-    },
-    {
-      "title": "Bitcoin Developer Warns of Private Key Hack Risk by 2027 - ForkLog",
-      "url": "https://news.google.com/rss/articles/CBMihwFBVV95cUxNT24zM1FvMk1mVHUwazZFU0p3Ty1nb1hvZTBwOS0xQThoME9XbW4yYjVtZmhDWjljWmxtM3VidGpYYlRMdnFVSzcxdlBscjRUR3lyaWYxbWlta0s5ZXF3ck9QMEpIQlJuVU5PRGxsRnNvS3pIQU1uT2VaWXJELUNWeFpfa0hReDQ?oc=5",
-      "published": 1797155972,
-      "score": -4
-    },
-    {
       "title": "Bitcoin ETFs Pull In $570M, Ending Six-Week Outflow Streak - Bitcoin Foundation",
       "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNSHpLeXYtTzRoNXp2QTZrN09vR0o1YjZ0VjBqbzlPZUdFMzRSZVlqanNfcm5TSnAzaVJlYUFnM0w2LWw5NGhmaUdOVWRpNXBrVW82eDdLd0tZR1B1ZTBwYWRBWHNyalhkTEJHZERLS1BiV0NpblBIeXBYS1BWUkV5NHdtTmlxdVVzLV9BZXRTNjh4WU83b2pOWlJJR2tRaXM?oc=5",
       "published": 1797155346,
       "score": -2
     },
     {
-      "title": "3x Bitcoin ETF BITH fell 16.5% on debut; issuer warns a 33% daily drop could wipe it out - 99Bitcoins",
-      "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE04WWhfbUlvLTRIM09jRVVqY2Rxc3l3cEFhUThVdmxNVllvOEpqLXV1VFBvWmtBZUZnWEhZdkFVOVdFX0wydGw5Z3U0S0lpTXFrcVZJYTUxQXYyVm9DRENpeXVxME1Bc1ZMMHc?oc=5",
-      "published": 1797153717,
+      "title": "Bitcoin forecast: quantum computing fears drag BTC to $50,000 - www.stonex.com",
+      "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxOWl9LWjFNdXRoNmxjSEJlS2Y5a0d0Ui1lZ2JsOHNSQWxxVlVTOXl6RWVIaWFKV1dwZGZxeE10SXJveDJobWdtdHdidGpyV29UODR6akRJQlVFaXhKYmU3dVRtVEVpaGN0S21Sa0RpTzBKdW1qWFU1OG4zMTMyMzl4UUJiNFJWd1pXS3dJeVVjdTY1NVpBcGlyTU9mWDlLX3JHa09lcWVFRzd3YVU?oc=5",
+      "published": 1797154946,
       "score": 0
     },
     {
@@ -171,51 +207,15 @@
       "score": -4
     },
     {
-      "title": "Holders of 14- to 17-year-old Bitcoin moved 6,132 BTC in a week, analyst says - Crypto Briefing",
-      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE1LUjRuZjdVdmN1ZGRqYnJpOEZFM2lJUk9GZFhqakd1bVhVTU5KcEVqWUdiU05SdTNsYlVael9HT3BqaUV4Tzk1SW5sVTBIUk9XRkFVbnU2UTIxT1gtRW9uLUgweGZRWGR2bGVqZDNOQQ?oc=5",
-      "published": 1797147621,
-      "score": 0
-    },
-    {
-      "title": "REALITY CHECK | Bitcoin HashPrice Falls Below 2022 Bear-Market Lows as Miners Face Revenue Squeeze - BitKE",
-      "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPc3h4eURVWHpLaU1QV2EwbWpSZTBaemU4LTRWRkhrSXFRVHo2T0gxUm1kQ0xZel9YR0s5Nl9ldlJjVmZGeW1zT1NDVGJMdDYwTnUzYy1iSWlYb19RT1JTVE56WWRwVWdPVFBmWW1rQ0F1Yi1ONDJfdEctWnF0ckFidDFwQTlEV18y?oc=5",
-      "published": 1797145214,
-      "score": 0
-    },
-    {
-      "title": "Bitcoin's slide into $40,000 range fuels Korean appetite for leveraged bets - The Korea Times",
-      "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxNNkVBT2g5WWtwLWwyRVQ4UGdGV2V5SWN6NGJ6MlB4UzBzVjZRRktkUjB4QU5IRVVzc0d1RkViVVVhZFpoWnVJbmRhcXlmQUh5OTNuS3lTYmJqTnREVm1kTGhDUlhfelJuNjRhWWYteU9xeTAtSVk5bmk5MGZKalNGZFRwNmJnNUpnMlRoeU5TM01zdVNiMERlQ0xUTjJpQlVGYmdDR09DRTdxM0Ruak9teFNqSmo3ZjdxWXVZeVlPdzV6TkhjNXZldUk4VW8zUdIB0wFBVV95cUxNMkZXOTlyUUdDZUJCRHVYcnE3aUx3bW9Qa1dJX0hEaE1nWWxRWl9lNVZsN2pmelBQcnFudzlIZ3hoRzFtd2VoV25tR2JuVTFZN0tyaUVfYkxxVnd1VWhVTUpUZlJuekFwd0NYRU04Y0Q0Vk5ZY250ckVPV2ZxTzlKTVRnbzFXakl2blVjeDZTYW1COUIxZlhnTjRER3NaMThpenNfYmFBdDhoTEd5LXI0R3hRQU85MlV0T0k2ek9raUJnRUUtMGVncWVCTHJHVllva2Y4?oc=5",
-      "published": 1797142923,
-      "score": 0
-    },
-    {
-      "title": "Bitcoin trades above $48k as $30bn wallet migration reshapes crypto holdings - Investing.com",
-      "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxOWTI3c2dZT3h0WEc4aDZjdDVkWU1iM0lmUzZpREdSMTFtQXFaaE9OUnZqbEI0V2tvWmVKSmxWaHhGbDV0RlVkMm1EdUxTMmV4THRtSDFneGFZRFU1LWgzRUt0S2RELTB0WjZWQWNhS1ZrZlpWMURlcU9vSFh0NU9teXJMd3RJVXFYY3ZvTFo1eHhfeG1uTVV4ZmJmcnc1eE1hc25XRnpwbElfZFBqYUtKS1l3TTlNbzIwNjBZVkJMLUJtay0tZTV6dVlYbmhidw?oc=5",
-      "published": 1797142265,
-      "score": 0
-    },
-    {
       "title": "Jordi Visser Says AI Uncertainty Has Turned The S&P 500 Into A 'Meme Coin' — Sees Bitcoin As The Future - Yahoo Finance",
       "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxQRWRvUlkzYTZXSlpDYUdDZ2I2aE53UDR6OFF5UU9YUTlON3JQTHJuLUl5Y21iU2QtbHZmR3JuVlpTTFlfTVQ0WEVXOU1lX2hyWHd2VDZVdUFqUVhzT290ZGR3TlFqY1l6R2k5RmVOY2U2UjJsV0NXWXQyeWNOZnJpLXVHbWdLVHNWM0JYaEo0UllGN2xzVWNiSGFyaW8yUQ?oc=5",
       "published": 1797142020,
       "score": 0
     },
     {
-      "title": "How an AI breakthrough in cryptography could threaten Bitcoin and global financial security - The Business Standard",
-      "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxOTHhXOEwyQzVUMFNfVFNhdEdpLWdwSjJXWFhFTFZ0dFdSakU5ajBLbjFpRzJmSTVhVkJ4M3dBQlk5ZGlWZ1Y2Y2lxOHZkYzdCTlc4aEYwLXF2djNPTzdhQ0VBdGhyWkZ0Vm10ampjQmlLU0MyNDVGZ0hxbm1tSFdlUFROSDF0cE9OMlV2V2ZsYUxMRVBOallzSTlHeDhVLWdJUXdfRHdRZjB3cEp4NVBlRzgyaHNhQ1BmcFJJ?oc=5",
-      "published": 1797141658,
-      "score": 0
-    },
-    {
       "title": "SEC registered crypto exchanges in Nigeria: the first three - www.techcityng.com",
       "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE93TS04a2FwVkpnQ2xZZDA3WjVlUngwUVBzNXlvN0Q2TEJSM3FXNnpydFpMZ0pHazIzZ2t3SUlCaXptV181UExOcHctMzk0bVVvX255T0J0WXNVOW1MOXFNRUttSjRqNWh0aHlaTTRCZE9DT2xlTXc?oc=5",
       "published": 1797138993,
-      "score": 0
-    },
-    {
-      "title": "Trump Media moves another 150 Bitcoin to Binance, bringing eight-day total to 450 - TradingView",
-      "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxQYk9NYzRBNFFscWlrYnlCaUVWM0Q4VVNCVUZvOU1fY3lMa3FvRE5QM3Q4VVBMZXdzWG9PWnVaZ1QtWWdlMlRlQkRDN2VTYUZtY2VHWjI2OXhuenVyTHQtZ2ZXa0VoY05oalJacVowU2RDblo3VVN6eG1YeTRfRUNnY0o4Z3FvelU4dTBVUjEzMHJ2VV9uUGJqUzVlS3JEWThNeGRWUDZhSllCdGF3VHVGOUZJemVWUVdLQTRuWGlYOGs0S1Fwa0ZQSTFPOWNSZUhFd0xHeUU3T0w1d1RaQnc?oc=5",
-      "published": 1797136440,
       "score": 0
     },
     {
@@ -231,21 +231,9 @@
       "score": 0
     },
     {
-      "title": "Bitcoin Whales Stay Active Below $50,000, but Are They Buying? - TradingView",
-      "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxQT0JocU8xMXF3d0JPRTIyX3M5WnE1MWRwN0JHUVBsTkZBb204czNCZ3dHQ1dSRElpYm5zT256WVFiVVlvVXFKR0FwdEI3ZFItZWppOVJscWlad1NWbC05MXQxdnd2RFI5alNMaFpjT25IUF9ndDRMemdIU2ptNXdyRF9IcFFjdzhPVkpyekFZMkVVX3ltb3hDUnFZdmdEamFXaUFxaUN6aG9OT0poZ1ptTEE1eDEycUlG?oc=5",
-      "published": 1797128280,
-      "score": 0
-    },
-    {
       "title": "Rates Markets Always Provide the Guiding Light: Common Inflation Factor, Distinct Growth News - The Dark Side Of The Boom",
       "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxNVlRQcXowZC1saVNMZVdvM3Y5bzJNOFd2MjJma2k4bm5xRU1YS0QwLWdBME9tWkJVeERxM1UtUndoUXQ5V3Nyai1SZEc1RVNobmZlUG9VRzNlX2lsbUFKb3lXQTRtTTI4cXRBbWwzbVFlQnpOQXQtSk03bmlJMU1odFB3?oc=5",
       "published": 1797127234,
-      "score": 0
-    },
-    {
-      "title": "Bitcoin’s Mining Difficulty Drops 7.18% as Miners Fight for Survival - Bitcoin News",
-      "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQZVN0UWM4QktqaVZPSjlncVdOWG5wQmJ2QUNXUXNBM3V3NjJHdDVQZDhIM1NrUjdjZG8xNU5yRVA3Z2FiaXpyaGMyd1ZVVHRFOV9Sc3NjcTViemxtcFM4bGxiY1ozTTlEMkZVNzZEc0thQVZhalB2X2YyNURONGFaalhwTjZwZ0RVNUc1cW5OWlpDOEVfU3JVT1hoeEpSN3pL?oc=5",
-      "published": 1797125400,
       "score": 0
     },
     {
@@ -273,12 +261,6 @@
       "score": 0
     },
     {
-      "title": "Is IBIT ‘a Lazy Way’ to Own Bitcoin? Arca’s David Nage on Its Identity Issue - Yahoo Finance",
-      "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE4zWXl1c2R1TXFwcjRzb01RcUZzcjBfUEZrZUdPMU1GaW1HTFJiTlRESENFcXVlajJzTk8zVkhYb2YxTmpsSHppMlhuUGxYLWFIUWxJTjdKVFNBM1Y5Ukx2OHkwa1A2SGhTd19xRXo0UHV6RXo3SWJSTlhVVXg?oc=5",
-      "published": 1797120000,
-      "score": 0
-    },
-    {
       "title": "Marathon Digital Stock What Changed After Its Bitcoin Sale And Loan Repayment - Yahoo Finance",
       "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxQYTViQnlzb2I1LXZ0N2lCekpuSmp2VjZJMG1jeEFLTDI5bmNNMDExblg3c19qdVpOWlBGOG04YUgzWFVySURWNHRlNVdhR0YwejcwZnhNZjdkdE5FUmtjQ1FUVm8wY3NLSUVVMENPM0p4dDR1M21fcFIwTmVvdzlFUm9TU0Jtc1BmaVFUenlZLTlCd09nZnVEUWVuTzRQeGJXZ3pCdFJ3?oc=5",
       "published": 1797113543,
@@ -303,12 +285,6 @@
       "score": 0
     },
     {
-      "title": "Fed Governor Waller Declares Trustless DeFi World Long Gone - Bitcoin News",
-      "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQd21NMUZTd3hRVzVZc0lVdWszVTlmem5sRFpaTGlaSFROQ00xWW1FLThEMnZXSllmV3pFVF80V2VvWEVNXzd2aVc2MGF5T3l6Y0VzbnZJZXQ2N0x6NmRtUjJpQUdRanktYkxQTTFuamtrdHJ5N2lMVUdZOFlrWmJWaVJvT21zbEVHN2YwUkREbVk4d2JCV0VRdw?oc=5",
-      "published": 1797111000,
-      "score": 0
-    },
-    {
       "title": "Bitcoin cryptographer says moving to new signature cryptography 'has to be Bitcoin's top priority' - The Block",
       "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxNWXNNc2pyakJ3Tk9fNVJlY080cXlYWG9ITE5EdVlZU0V2eU0zaE85cndGNmFxenBVR25LekZzaXZQTl9iM1JTbWtqSTV1UjZ3Nks2NGc0OUtDZDlvZmxFbWtKbHgwc2pVUVJRMDFDRXNhUVlGdDZ4SzJGOE5RQU9RV3hFdlVXc0hqNVRwUzBFeERnbVJJOUdiWE5oc21GY3VfQURWTDgtdEpxQWRNZ24xamhHTkgzZzczcGFKbVItLVVuV195NkdpY2Zpd2hyRDYzRmg2TWdVRmV1dzVCNUdIS25wdWRzdkZO?oc=5",
       "published": 1797109920,
@@ -321,16 +297,22 @@
       "score": 0
     },
     {
+      "title": "Is Bitcoin Mining Still Profitable? Miner Pay Just Hit an All-Time Low - Yahoo Finance",
+      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxPaGJwY2ktSjhzUDJqejVQV3dLNTBtRXFpVm80dHdoWVpTT2ktVWxBbU1rc1daNnQyV2lkQzNPMEZmYUQ0d2MzcE1xMXB3cXRnN3l2aHRNdUh0MVF3U1lucEhCYXhoZElLd1RudkxtZUc0d2g3dmE0Q3BfbzBQTXhFMmFGbEpRQW5yQ2tRcEJXWnhHZnBmSE1MMlZOa0ZGcWRGVTRTSQ?oc=5",
+      "published": 1797105600,
+      "score": 0
+    },
+    {
+      "title": "TD Cowen Cuts Bitcoin 2027 Forecast to $104,038 on Quantum Fears - Bitbo",
+      "url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE1YOFA1d19WNFlCaGZQTTdCdjhmR05xUS01OXBCMTdTaWNYNFNSRXFLb3YxeVN3bEkzWkUzT04wSWRGMlBSRWpENkJEdUZpTE5LTV9FS1Q0RlptVXZwcGl1OFUwZw?oc=5",
+      "published": 1797103800,
+      "score": 0
+    },
+    {
       "title": "Bitcoin ETFs snap six-week outflow streak with $571 million weekly inflow, despite Friday losses - The Block",
       "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxQRE1lUV95N3RfWkFtbllwRVJJS01KVERNSTFTR2hJdnNxRmJDOU5GcEUya0Jkdi1wZXQyVjlrMURBa1lfUEgtS0pmQ0RPSHR1SjVvOGJCOEUzY0lmUi1JcjZtVGNGNWVxSjMwR004VFdBbTJqTFd1cnFQcWk5MEhnMVJyMGg2Y2tQNFFLM3V4cnpIcHF2TjE4bV9BUTBoV3d2Y3JNbFZ3cnFCLXc4RWdXM1JrUm9aUDJpdjRQc3l5MEl0Rjk1bHR0a0I2TW9nQnpsZ19DTWFyd0czRVJlZmJFbjlLYw?oc=5",
       "published": 1797102060,
       "score": -1
-    },
-    {
-      "title": "Bitcoin staking pioneer Babylon sees deposits plunge 92% in 17 days as Kraken exits - CoinDesk",
-      "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNSDEyLTZWajdtX2ZNc2pMYU9OV1dkMG5reWJsa3hLdmlzYXZLYkVLWFp2OWZjZGdMb3h5MHp1d0dua3psMXdvY0R5MWhORDVSQzMtN0ZwTV9hbC0zVGhfRFd5QTgwcnJnRFBuS0M5NnU2emhMUGNodU5jVkRyRTloc0QtclBGRU1YS1lnVjB4dW5pWkx4ekx2SFlMcFFvaERqNGJQaWNxb3ZXTy11czktZUtDQ1c1NHN2NlkxVWljOXVjN3pYWkE?oc=5",
-      "published": 1797101727,
-      "score": 0
     },
     {
       "title": "'Not crawl under your desk' situation, but Janus Henderson Investors delivers bull market warning as growth scare concerns climb - CNBC",
@@ -357,12 +339,6 @@
       "score": 0
     },
     {
-      "title": "Bitcoin Price Prediction: BTC Could Rally to $60K as ETF Inflows Turn Positive - FXEmpire",
-      "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxOUzYxTWtrRzJUOEpPcjEycExCeEFSdnhfVnBLS0dlZ284S20xNG5lZHVkMGtrdmFuMFNCV09iM2t6VGVyUURGZWE4WE1UbU1DN09SOGhPYzE4dGlzSlM4bkVLTkNzR2duTFRqWkxfamhHZzlRRFlzZjd0YVFmNVNxclY3Yk9MQ195c0Roa09UWDdzUmNCb3FkVHBkSEM5T0FWRTlUNXNjTTdTemNRZHRhQ1FnYlpjazZHeVFQLUkwc2RKR3B6Y2c?oc=5",
-      "published": 1797090846,
-      "score": 2
-    },
-    {
       "title": "Blockchain.com Wins Formal Approval to Operate a Digital Asset Exchange from Nigerian SEC - Briefs Finance",
       "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxOZHFxa1cwTkZrTE12eDkxU0ZlQnQweFNxUndxNGhxUW0xOFN3T2xORG5wUXExVUFWR0dvbktYM1EwMzNwaWtmSHlKeUYxbEh4Ti1HVnVRYy12WWlNWTBwYjRVaDU0WDZ6NlhPSkxzZnBFOEE2dzZLUUVpMmJfZDJlM3dLR1pkbm55M0JMSmFOZl9zdw?oc=5",
       "published": 1797088020,
@@ -381,14 +357,14 @@
       "score": 0
     },
     {
-      "title": "The Bitcoin Faithful Are Losing Their Religion and Cashing Out - Bloomberg.com",
-      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQbXBNVS1zdzFCalRsTm8xUHRxTFRtQ0RNbjJzM3A2UmRjR3c3MFR5QVpVYnVtQmdwWDNxQzRNZmhNYVNFNUlEYTdIWkRIYWlaSjlENE1QRkJkMnFyaWVIX3N1Y05HNEFtcGVVRmViOUZqdmVsaDBjeWlmWTBpX3FpT19PM2Q2WDNKcGd6WHQ1RHpUTU4xajRfUlhmZFJNMWM0VWszS21iMVlPd2twUjE2VjFZOA?oc=5",
+      "title": "The Bitcoin Faithful Are Losing Their Religion and Cashing Out - Yahoo Finance UK",
+      "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxQNWxsb1hodTQxUnp3WXNtYU5ib0Z2bzFnVjAzUGFlV2dmZWpib1dkd1F4S1VGU2U4UWxfMW9wVjJZS1drazFicWU3Njl2Y2pqS0xxNnQzRWxmbDNBTWlHOEFiTGpPak5tclRWVjUxMHFmenV4TmNJV3M3eE0zajZSdjZIWnhOZzZhbDlwei1DUEFldGs?oc=5",
       "published": 1797084000,
       "score": 0
     },
     {
-      "title": "The Bitcoin Faithful Are Losing Their Religion and Cashing Out - Yahoo Finance UK",
-      "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxQNWxsb1hodTQxUnp3WXNtYU5ib0Z2bzFnVjAzUGFlV2dmZWpib1dkd1F4S1VGU2U4UWxfMW9wVjJZS1drazFicWU3Njl2Y2pqS0xxNnQzRWxmbDNBTWlHOEFiTGpPak5tclRWVjUxMHFmenV4TmNJV3M3eE0zajZSdjZIWnhOZzZhbDlwei1DUEFldGs?oc=5",
+      "title": "The Bitcoin Faithful Are Losing Their Religion and Cashing Out - Bloomberg.com",
+      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQbXBNVS1zdzFCalRsTm8xUHRxTFRtQ0RNbjJzM3A2UmRjR3c3MFR5QVpVYnVtQmdwWDNxQzRNZmhNYVNFNUlEYTdIWkRIYWlaSjlENE1QRkJkMnFyaWVIX3N1Y05HNEFtcGVVRmViOUZqdmVsaDBjeWlmWTBpX3FpT19PM2Q2WDNKcGd6WHQ1RHpUTU4xajRfUlhmZFJNMWM0VWszS21iMVlPd2twUjE2VjFZOA?oc=5",
       "published": 1797084000,
       "score": 0
     },
@@ -399,9 +375,9 @@
       "score": 0
     },
     {
-      "title": "Is the Bitcoin Crash a Buying Opportunity? - Yahoo Finance",
-      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxNLU5jWkd5dVVQUzk0M1dKaHVVNW9EcHJlNnk3d2drUGZDX3RlSzNpM1dJWkJCeTF1TFlEanZyU2ZQZnpuZGxKOHBCUThXYmgzdG1HbENTV1Z0d292blB4Z1h5S3JNRXVQWEFJdlctZ2oxRlc0bTNDekdCYTBGakdTdHhWdG5yQ0dEWWJUVGtCYWpGbHVRZ0V3cWwzdHVVdw?oc=5",
-      "published": 1797080401,
+      "title": "Is the Bitcoin Crash a Buying Opportunity? - Nasdaq",
+      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE11RXg3QVZXWVNLX2JkOUJHQ0FvNS1LVUtmaFphTmI0MHJMeXN6WjhSV0RCdnVKQ2lsbVBHdnhnSlFyWlBHeHpVbFNRSklRLUJpQkRyNlR2Q1VBWTBoemV6SzBib3pGZHdyTVd3MFppOUg0Zw?oc=5",
+      "published": 1797080400,
       "score": -4
     },
     {
@@ -411,16 +387,22 @@
       "score": 0
     },
     {
-      "title": "Bitcoin forecast: quantum computing fears drag BTC to $50,000 - www.stonex.com",
-      "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxOWl9LWjFNdXRoNmxjSEJlS2Y5a0d0Ui1lZ2JsOHNSQWxxVlVTOXl6RWVIaWFKV1dwZGZxeE10SXJveDJobWdtdHdidGpyV29UODR6akRJQlVFaXhKYmU3dVRtVEVpaGN0S21Sa0RpTzBKdW1qWFU1OG4zMTMyMzl4UUJiNFJWd1pXS3dJeVVjdTY1NVpBcGlyTU9mWDlLX3JHa09lcWVFRzd3YVU?oc=5",
-      "published": 1797076907,
-      "score": 0
+      "title": "Citi Says Bitcoin’s Latest Crash Mirrors Past Bear Markets, But Warns Against Relying On The Four-Year Cycle - Yahoo Finance",
+      "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxQZExiV2pXY0NSVEs0Sjl4dEV1VXQ1MVZwSXR3Y3h6QmdaelpDb0JsdDV0TVdfSUdIZzBmdGxmRFZoNUpyNURueGFQTXhobTBVcHNUUmdlczlwUUhoQ3RmYTE1ZjV6dzhCZ2tlMUhaN2lvVUk1ODZmbHFQdGJJZklJUE5qbDR4ZE1WbkxKeEp6M1VCTzJoZmFpendPOA?oc=5",
+      "published": 1797076500,
+      "score": -4
     },
     {
       "title": "‘We Should Audit the Fed,’ Says Rand Paul: Mohamed El-Erian Calls Interest Rate Hike ‘More Hawkish Than the Consensus Expectation’ - Yahoo Finance",
       "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOMUNERE5qUGZvYmtUX2ZBanVFNzV5M2NzWVlTOFU3MU55MDFzQUZRaVdHczRaTEgyTm83dlRWY2FaM2l6ZndEbVozZmh3MVlDc2kyZ3FGOHhMcXZFMTZ5NmlQYWgtQ242clNFajAyNkFKbkZXc2RTNy1wdHNaNnpMWmQ0Q3M0RmJLdEtTQk1mU3U4OVE?oc=5",
       "published": 1797075906,
       "score": -2
+    },
+    {
+      "title": "Not Bitcoin. Not Ethereum. This Will Be the Top Cryptocurrency of 2027. - Yahoo Finance",
+      "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxONTZKWi01TDBZX1Y0cExzNHVoOTJQSURtTm1pU1gtN2NDSXBZUF9DdzVKV3VXekpQamN6VUljWi1hWk5MTTdYMXN6WWRtUTNaOWxxNnUwMDV3SnBkZXZWMlk1YW5HUnVKc1VrOWZ6Y3hlUUVvMzdZUUdUR1lVa0d1djhzbTdPV05NOTJCQ1RFcGtOdng3bmN0OA?oc=5",
+      "published": 1797074281,
+      "score": 0
     },
     {
       "title": "Bitcoin Looks Like A 'Nothing Burger,' Says Analyst After BTC ETF Inflows End Six-Week Outflow Streak - Yahoo Finance",
@@ -441,19 +423,13 @@
       "score": 0
     },
     {
-      "title": "Fed raises rates, signals more hikes in 2027 to fight inflation - Crypto Briefing",
-      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxOczU2bDdSQjFyRHFFRXBzWEQ1d3FfSGJENlpWZmdhRFhqTW1OUGdaRGcxN1lINjJhZjY4YldvVTZnOUhidTJXOUpjZHM1RGI1U3IzREhaV0NidWVXZ1pkYkxwdE55OFZDR3pXV1ExNkFkeEh5Wi0weDJxN1Y2VTNlQzFod0g3Q3ZSdTdHSk9hdUZPa0p2?oc=5",
-      "published": 1797070791,
-      "score": 0
-    },
-    {
       "title": "Bitcoin Drop Has The Bull Case Changed For Strategy Stock (MSTR)? - Yahoo Finance",
       "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPbjZPV1NTQXpuY2xaRy1pTXp2M3h4bW1uS3dURUVwTEs1MzBOcE9vdWNTaDFPeURNQ1dNUnozblVlYkpzdkViRkZPbUdNVFl1anEtYS1BaTBQbFNYc3EzelQzMVhLa0ZWYldFSG5pVXRXbmtfS2toTDJMYTdCRnpvV0U5ZEwzWnh2WVh1YVl5aEFMUGtRZFN2ZG1saw?oc=5",
       "published": 1797070396,
       "score": 0
     },
     {
-      "title": "Charting the Global Economy: Fed Signals More Rate Hikes in 2027 - Bloomberg.com",
+      "title": "Charting the Global Economy: Fed Signals More Rate Hikes in 2027 - Bloomberg",
       "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxQbVdKTzNZME4wZWxGeVBKREh0WnJTN2R2bzdHajNVREZyUjJLb0ZOMVVWSG5WMG5fU3ZxUE5LSEhnV3Y4MTFJQlFIRUs4b2c5Q3E3TnRfS1pfdnBrOEtxcU5CRWJDcjZTSnh5R0lTS0xMVnYydEZTRWp6QWM1S1FvanZXdHpodXR1Mk8xMU5NWkl0aUNrLW5ES2FCa0tTU0lQXzdaWm5lT182dEstZHQwMWJEQ0oxZkJRenM3VElYNXRDREN3?oc=5",
       "published": 1797069600,
       "score": 0
@@ -468,6 +444,18 @@
       "title": "Investor Focus: 2027 UK Interest Rate Outlook, Top Active ETFs, and an Undervalued Bank Stock - Morningstar",
       "url": "https://news.google.com/rss/articles/CBMiywFBVV95cUxOZ3pUdGVDaGhLRDV3OWdsNUFRaEx6aUhMN1hEaC1TRnRDNzRVWWw4cThCX1M1ZGROUUFGNjg4Mzh3cmVwUEx5aVdCR3NxM0k1d05KUl84d2dacG5PdVpYTmtWLVl6UTdXaXYwR1BZM0dSZE1hYkFJS3M2eHE4eTU1eGhHV1BlWU96V2JMVXgzVjdFb0liSlJ5NlJEOWN4NHlRMXBnTWUzc0dJR2ZmNHFfN2V4NjVtc21oRUFlQWhUZzR2cW9wVG10TndZdw?oc=5",
       "published": 1797062816,
+      "score": 0
+    },
+    {
+      "title": "Tom Lee Says He's 'Very Confident' On Bitcoin, Bets Crypto Will Beat Banks To Quantum-Proof Security - Yahoo Finance",
+      "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxOU0tqdnBaNW5VemxoMTE2SnpXdXZfYkxHTUNEQlpKSGhfMG84TXRpZ0tkczV1NDBNZUhPWEE3dkRkd3FibVN6Y2NEeUR6cjc3NzBSWGZMSmNrdzVHX3FyY2Q4NTJmQmZtTjdMejl0X0dYZVBWZm5kZU1oTV9pbTBIQy1yUmJWWHVPOXdnWDNUdw?oc=5",
+      "published": 1797056520,
+      "score": 0
+    },
+    {
+      "title": "Bitcoin Futures - CME Group",
+      "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9Db1M3SWg3WG9OOU9xZ1QwTjlKUDZvSVpVektnRnFTSXFvdXBmQm5lS2h5ODFwdWl2eFlQT0hRZWR1ZUxfdzFHVXhBZUNKRl9Semw3NG55S0lrUXFXNFR4eVZwdHFtLVZxU1NZeS1Va0RZNU0?oc=5",
+      "published": 1797033600,
       "score": 0
     },
     {
@@ -582,24 +570,6 @@
       "title": "Washington court says Coinbase staking is not a security, tosses $4 million state fine - Fortune",
       "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOZkNVX1FBVlFQLTY5Z2FCS0g0TDdxYVhocS02Sy1iX1lpMktpa2xCNkxOVlZxS2pOVGtsZmtYNkdyazRWZDY3ZHNOS2xQTHltVDlNZzF1OGNpVUhseFF3M3lIVENzazFsczdLSmc5cGU0WVU4ZGlsc1NWSlAwWTJTT2ViUE9DdzRWcXRYMDg0cndDTHViZWtXUnU2WQ?oc=5",
       "published": 1797007500,
-      "score": 0
-    },
-    {
-      "title": "Fed raises interest rates as inflation persists - MarketPulse",
-      "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxQZXh2LXVjaEdJendaLWU2NHhiNkN3MXFIQjVYb3pKanI5UGFENDFYLVhRRlh2MlBOVnVHbENfVGNFMFM5c25MVnBNQmI3TVlsTjBiSUJ0NXg4ZTE4bmh2WWhfaDVBWWxTYXBQdGJxMnZGTHNCU08wUzY3Qmsyb0JuenowcFVBLWFoVFIyWg?oc=5",
-      "published": 1796997720,
-      "score": 0
-    },
-    {
-      "title": "Bitcoin Price Slides Below $47,000 Overnight After Wall Street’s Worst Day Since November - Bitcoin Magazine",
-      "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE1xcXJWNTNGVnVvZVNnZGtZRnJVOHhIMFBKZl9ndjcxaWpxc2pBMHMzUXU2ak0ta0cxVFk1M1o1Q1cxMnlVNnN5OFJoa3AzeTJNVnJ4eFdjSks5cExDY1VvbGhIM3F3N3RsNF9lVmlycE1nWjlHZnpJ?oc=5",
-      "published": 1796997682,
-      "score": 0
-    },
-    {
-      "title": "Global Stocks Fall as Risk-Off Sentiment Sets In - Morningstar",
-      "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxQR1BSaWRmNWN5OEVDYmo0NEx4bDIxcmRUM3pRenpUWXJHb2NKcFo3Q1M5cTJiZmVlX2t0WG9ZblZndUlISjF4UGc5S3RJMldJazlLSnVzTEpkWFZpcER4YWZobEJLMTR2Qk9HZWVDUW8zY1BWbUZDOGxHZ3VOa0tCelRWeHpmSE5ROEZKalg3TEQ?oc=5",
-      "published": 1796995252,
       "score": 0
     }
   ],
